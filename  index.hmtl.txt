@@ -1,0 +1,2536 @@
+<!DOCTYPE html>
+<html lang="kmr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پەڕەیێ من یێ تایبەت | Bio Link & Messages</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Vazirmatn Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* Custom angle properties for smooth rotating LED gradients */
+        @property --led-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+        @property --btn-led-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: radial-gradient(ellipse at top, #0c1021 0%, #05070e 60%, #020307 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Starfield background */
+        .starfield {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            border-radius: 9999px;
+            background: #ffffff;
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+            animation: starTwinkle var(--twinkle-duration, 3.5s) ease-in-out var(--twinkle-delay, 0s) infinite;
+        }
+        @keyframes starTwinkle {
+            0%, 100% {
+                opacity: 0.2;
+                transform: scale(0.8);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.25);
+            }
+        }
+
+        /* Solid dark card with outer rotating white & black LED track */
+        .glass-card {
+            position: relative;
+            background: #0b1120;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8);
+            z-index: 2;
+        }
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 2.2rem;
+            background: conic-gradient(
+                from var(--led-angle, 0deg),
+                #05070d 0deg 130deg,
+                rgba(255, 255, 255, 0.35) 155deg,
+                #ffffff 180deg 195deg,
+                rgba(255, 255, 255, 0.35) 220deg,
+                #05070d 245deg 325deg,
+                rgba(255, 255, 255, 0.4) 345deg,
+                #ffffff 356deg 360deg
+            );
+            pointer-events: none;
+            z-index: -1;
+            animation: ledBorderRotate 3.4s linear infinite;
+        }
+        .glass-card::after {
+            content: '';
+            position: absolute;
+            inset: -12px;
+            border-radius: 2.55rem;
+            background: conic-gradient(
+                from var(--led-angle, 0deg),
+                transparent 0deg 150deg,
+                rgba(255, 255, 255, 0.65) 185deg,
+                transparent 220deg 330deg,
+                rgba(255, 255, 255, 0.55) 354deg 360deg
+            );
+            filter: blur(14px);
+            opacity: 0.85;
+            pointer-events: none;
+            z-index: -2;
+            animation: ledBorderRotate 3.4s linear infinite;
+        }
+        @keyframes ledBorderRotate {
+            0% { --led-angle: 0deg; }
+            100% { --led-angle: 360deg; }
+        }
+
+        /* Avatar rotating black & white ring */
+        @keyframes bwPulseGlow {
+            0%, 100% {
+                box-shadow:
+                    0 0 14px 2px rgba(255, 255, 255, 0.8),
+                    0 0 28px 6px rgba(15, 23, 42, 0.95);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow:
+                    0 0 22px 4px rgba(255, 255, 255, 0.95),
+                    0 0 38px 10px rgba(0, 0, 0, 1);
+                transform: scale(1.02);
+            }
+        }
+        @keyframes bwSpinOuter {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .bw-pulse-ring {
+            animation: bwPulseGlow 2.6s ease-in-out infinite;
+        }
+        .bw-orbit-ring {
+            position: relative;
+            background: conic-gradient(from 0deg, #ffffff 0deg, #090d16 95deg, #ffffff 180deg, #090d16 275deg, #ffffff 360deg);
+            padding: 3px;
+            box-shadow: 0 0 22px rgba(255, 255, 255, 0.4);
+        }
+        .bw-orbit-ring::before {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            border-radius: 9999px;
+            background: conic-gradient(from 0deg, rgba(255, 255, 255, 0.85) 0deg, rgba(0, 0, 0, 0.95) 110deg, rgba(255, 255, 255, 0.85) 190deg, rgba(0, 0, 0, 0.95) 290deg, rgba(255, 255, 255, 0.85) 360deg);
+            filter: blur(7px);
+            opacity: 0.85;
+            z-index: -1;
+            animation: bwSpinOuter 5s linear infinite;
+        }
+
+        /* Social buttons with orbiting LED border and shine sweep */
+        @keyframes btnLedOrbit {
+            0% { --btn-led-angle: 0deg; }
+            100% { --btn-led-angle: 360deg; }
+        }
+        @keyframes socialShineSweep {
+            0% {
+                transform: translateX(140%) skewX(-20deg);
+                opacity: 0;
+            }
+            25% {
+                opacity: 0.45;
+            }
+            55% {
+                opacity: 0;
+                transform: translateX(-140%) skewX(-20deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-140%) skewX(-20deg);
+            }
+        }
+        .social-led-wrap {
+            position: relative;
+            border-radius: 1rem;
+            padding: 2.5px;
+            z-index: 1;
+            isolation: isolate;
+        }
+        .social-led-wrap::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 1rem;
+            background: conic-gradient(
+                from var(--btn-led-angle, 0deg),
+                transparent 0deg 220deg,
+                var(--led-color-1, #ffffff) 265deg,
+                var(--led-color-2, #ffffff) 305deg,
+                transparent 350deg 360deg
+            );
+            z-index: -2;
+            animation: btnLedOrbit 2.4s linear infinite;
+        }
+        .social-led-wrap::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 1.15rem;
+            background: conic-gradient(
+                from var(--btn-led-angle, 0deg),
+                transparent 0deg 225deg,
+                var(--led-color-1, #ffffff) 275deg,
+                var(--led-color-2, #ffffff) 315deg,
+                transparent 355deg 360deg
+            );
+            filter: blur(8px);
+            opacity: 0.8;
+            z-index: -3;
+            animation: btnLedOrbit 2.4s linear infinite;
+        }
+        .insta-led-wrap {
+            --led-color-1: #f9ce34;
+            --led-color-2: #ee2a7b;
+        }
+        .snap-led-wrap {
+            --led-color-1: #fffd4d;
+            --led-color-2: #ffea00;
+        }
+        .tiktok-led-wrap {
+            --led-color-1: #25f4ee;
+            --led-color-2: #fe2c55;
+        }
+        .social-shine-btn {
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .social-shine-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 45%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+            pointer-events: none;
+            animation: socialShineSweep 4.2s ease-in-out infinite;
+        }
+        .insta-btn {
+            background: linear-gradient(125deg, #f9ce34 0%, #ee2a7b 48%, #6228d7 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: transform 0.25s ease, filter 0.25s ease;
+        }
+        .insta-btn:hover {
+            transform: translateY(-1px) scale(1.01);
+            filter: brightness(1.08);
+        }
+        .snap-btn-yellow {
+            background: linear-gradient(135deg, #fffd4d 0%, #FFFC00 55%, #f5e600 100%);
+            color: #090d16;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            transition: transform 0.25s ease, filter 0.25s ease;
+        }
+        .snap-btn-yellow::after {
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+            animation-delay: 1.2s;
+        }
+        .snap-btn-yellow:hover {
+            color: #090d16;
+            transform: translateY(-1px) scale(1.01);
+            filter: brightness(1.06);
+        }
+        .tiktok-btn {
+            background: linear-gradient(135deg, #0d1017 0%, #161b26 55%, #0c0f16 100%);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+        .tiktok-btn::after {
+            background: linear-gradient(90deg, transparent, rgba(37, 244, 238, 0.22), rgba(254, 44, 85, 0.22), transparent);
+            animation-delay: 2.4s;
+        }
+        .tiktok-btn:hover {
+            transform: translateY(-1px) scale(1.01);
+            border-color: rgba(255, 255, 255, 0.38);
+        }
+
+        /* Extra apps & custom link buttons styled with matching LED rim */
+        .extra-app-btn {
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.96) 0%, rgba(30, 41, 59, 0.92) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            transition: transform 0.25s ease, border-color 0.25s ease, filter 0.25s ease;
+        }
+        .extra-app-btn:hover {
+            transform: translateY(-1px) scale(1.01);
+            border-color: rgba(255, 255, 255, 0.36);
+            filter: brightness(1.06);
+        }
+        .spotify-led-wrap {
+            --led-color-1: #1db954;
+            --led-color-2: #4ade80;
+        }
+        .youtube-led-wrap {
+            --led-color-1: #ff0033;
+            --led-color-2: #fb7185;
+        }
+        .telegram-led-wrap {
+            --led-color-1: #29b6f6;
+            --led-color-2: #38bdf8;
+        }
+        .whatsapp-led-wrap {
+            --led-color-1: #25d366;
+            --led-color-2: #34d399;
+        }
+        .x-led-wrap {
+            --led-color-1: #e2e8f0;
+            --led-color-2: #94a3b8;
+        }
+        .facebook-led-wrap {
+            --led-color-1: #1877f2;
+            --led-color-2: #60a5fa;
+        }
+        .github-led-wrap {
+            --led-color-1: #c084fc;
+            --led-color-2: #e879f9;
+        }
+        .custom-link-led-wrap {
+            --led-color-1: #fbbf24;
+            --led-color-2: #38bdf8;
+        }
+
+        /* Per-app button styles & logo styles/lighting */
+        .app-style-glass {
+            background: rgba(15, 23, 42, 0.58) !important;
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.24) !important;
+        }
+        .app-style-neon {
+            background: rgba(7, 11, 20, 0.92) !important;
+            border: 1.5px solid var(--app-accent, #38bdf8) !important;
+            box-shadow: inset 0 0 14px color-mix(in srgb, var(--app-accent, #38bdf8) 28%, transparent);
+        }
+        .app-style-minimal {
+            background: rgba(255, 255, 255, 0.06) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        }
+
+        .app-logo-box {
+            transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+        }
+        .logo-shape-rounded { border-radius: 0.75rem; }
+        .logo-shape-circle { border-radius: 9999px; }
+        .logo-shape-square { border-radius: 0.25rem; }
+
+        .logo-light-glow .app-logo-box {
+            box-shadow: 0 0 12px var(--logo-led-color, rgba(255, 255, 255, 0.75)), 0 0 22px color-mix(in srgb, var(--logo-led-color, #ffffff) 55%, transparent);
+            border: 1px solid color-mix(in srgb, var(--logo-led-color, #ffffff) 65%, transparent);
+        }
+        .logo-light-pulse .app-logo-box {
+            animation: logoLightPulse 2.1s ease-in-out infinite;
+        }
+        @keyframes logoLightPulse {
+            0%, 100% {
+                box-shadow: 0 0 6px var(--logo-led-color, rgba(255, 255, 255, 0.5));
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 16px var(--logo-led-color, rgba(255, 255, 255, 0.95)), 0 0 26px color-mix(in srgb, var(--logo-led-color, #ffffff) 60%, transparent);
+                transform: scale(1.06);
+            }
+        }
+        .logo-light-off .app-logo-box {
+            box-shadow: none !important;
+            animation: none !important;
+        }
+
+        /* Form inputs */
+        .custom-input {
+            background: rgba(9, 13, 22, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: white;
+            transition: all 0.2s ease;
+        }
+        .custom-input:focus {
+            border-color: rgba(168, 85, 247, 0.75);
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.16);
+            outline: none;
+        }
+
+        /* Glowing black & white title effect for 974 */
+        @keyframes bwTitleGlow {
+            0%, 100% {
+                color: #ffffff;
+                text-shadow:
+                    0 0 8px rgba(255, 255, 255, 0.9),
+                    0 0 18px rgba(255, 255, 255, 0.55),
+                    0 2px 10px rgba(0, 0, 0, 0.95);
+            }
+            50% {
+                color: #e2e8f0;
+                text-shadow:
+                    0 0 14px rgba(255, 255, 255, 1),
+                    0 0 28px rgba(255, 255, 255, 0.75),
+                    0 4px 16px rgba(0, 0, 0, 1);
+            }
+        }
+        .bw-title-glow {
+            animation: bwTitleGlow 2.4s ease-in-out infinite;
+        }
+
+        /* Clean settings & passcode modals */
+        .settings-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(2, 4, 10, 0.78);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .settings-backdrop.active {
+            display: flex;
+        }
+        .settings-panel {
+            width: 100%;
+            max-width: 28rem;
+            max-height: 86vh;
+            overflow-y: auto;
+            background: #0c1222;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+            padding: 1.25rem;
+            color: #ffffff;
+        }
+        .settings-section {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 1rem;
+            padding: 0.9rem;
+            margin-bottom: 0.85rem;
+        }
+
+        /* Lighting presets & controls */
+        body.lighting-rgb .glass-card::before,
+        body.lighting-rgb .glass-card::after {
+            background: conic-gradient(from var(--led-angle, 0deg), #ff0055, #ffaa00, #00ff88, #00bbff, #aa00ff, #ff0055);
+        }
+        body.lighting-gold .glass-card::before,
+        body.lighting-gold .glass-card::after {
+            background: conic-gradient(from var(--led-angle, 0deg), #3b2606 0deg 140deg, #fbbf24 180deg, #fef08a 195deg, #3b2606 240deg 360deg);
+        }
+        body.lighting-cyan .glass-card::before,
+        body.lighting-cyan .glass-card::after {
+            background: conic-gradient(from var(--led-angle, 0deg), #06283d 0deg 140deg, #22d3ee 180deg, #a5f3fc 195deg, #06283d 240deg 360deg);
+        }
+        body.lighting-off .glass-card::before,
+        body.lighting-off .glass-card::after {
+            display: none;
+        }
+        body.btn-led-off .social-led-wrap::before,
+        body.btn-led-off .social-led-wrap::after {
+            display: none;
+        }
+        body.btn-led-rgb .social-led-wrap::before,
+        body.btn-led-rgb .social-led-wrap::after {
+            --led-color-1: #25f4ee;
+            --led-color-2: #fe2c55;
+        }
+        body.btn-led-gold .social-led-wrap::before,
+        body.btn-led-gold .social-led-wrap::after {
+            --led-color-1: #fbbf24;
+            --led-color-2: #f59e0b;
+        }
+
+        /* Background themes */
+        body.theme-light {
+            background: radial-gradient(circle at top, #f8fafc 0%, #e2e8f0 70%, #cbd5e1 100%);
+            color: #0f172a;
+        }
+        body.theme-light .glass-card {
+            background: #ffffff;
+            color: #0f172a;
+            border-color: rgba(15, 23, 42, 0.12);
+        }
+        body.theme-light #profile-bio,
+        body.theme-light footer {
+            color: #334155;
+        }
+        body.theme-light .custom-input {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-color: rgba(15, 23, 42, 0.16);
+        }
+        body.theme-ocean {
+            background: radial-gradient(ellipse at top, #082f49 0%, #041826 65%, #020b12 100%);
+        }
+        body.theme-galaxy {
+            background: radial-gradient(ellipse at top, #2e1065 0%, #13072b 65%, #070312 100%);
+        }
+        body.theme-sunset {
+            background: radial-gradient(ellipse at top, #4c1d24 0%, #1f0c14 65%, #0b0408 100%);
+        }
+        body.theme-emerald {
+            background: radial-gradient(ellipse at top, #064e3b 0%, #022c22 65%, #01140f 100%);
+        }
+
+        /* Avatar lighting & ring color controls */
+        .bw-orbit-ring {
+            position: relative;
+            background: conic-gradient(from var(--avatar-ring-angle, 0deg), var(--avatar-ring-a, #ffffff) 0deg, var(--avatar-ring-b, #090d16) 95deg, var(--avatar-ring-a, #ffffff) 180deg, var(--avatar-ring-b, #090d16) 275deg, var(--avatar-ring-a, #ffffff) 360deg);
+            padding: 3px;
+            box-shadow: 0 0 22px var(--avatar-glow-color, rgba(255, 255, 255, 0.4));
+            animation: avatarRingOrbit var(--avatar-ring-speed, 6s) linear infinite;
+        }
+        .bw-orbit-ring::before {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            border-radius: 9999px;
+            background: conic-gradient(from var(--avatar-ring-angle, 0deg), var(--avatar-glow-color, rgba(255, 255, 255, 0.85)) 0deg, rgba(0, 0, 0, 0.92) 110deg, var(--avatar-glow-color, rgba(255, 255, 255, 0.85)) 190deg, rgba(0, 0, 0, 0.92) 290deg, var(--avatar-glow-color, rgba(255, 255, 255, 0.85)) 360deg);
+            filter: blur(7px);
+            opacity: 0.85;
+            z-index: -1;
+            animation: bwSpinOuter 5s linear infinite;
+        }
+        @keyframes avatarRingOrbit {
+            0% { --avatar-ring-angle: 0deg; }
+            100% { --avatar-ring-angle: 360deg; }
+        }
+        body.avatar-light-off .bw-orbit-ring,
+        body.avatar-light-off .bw-orbit-ring::before {
+            box-shadow: none !important;
+            animation: none !important;
+        }
+        body.avatar-light-pulse .bw-orbit-ring {
+            animation: bwPulseGlow 2.2s ease-in-out infinite, avatarRingOrbit var(--avatar-ring-speed, 6s) linear infinite;
+        }
+        body.avatar-light-spin .bw-orbit-ring {
+            animation: avatarRingOrbit 2.2s linear infinite;
+        }
+
+        /* 20 Color Vibration / Oscillation Styles */
+        @keyframes vibPulse1 { 0%,100% { filter: hue-rotate(0deg) saturate(1); } 50% { filter: hue-rotate(25deg) saturate(1.35); } }
+        @keyframes vibPulse2 { 0%,100% { filter: hue-rotate(0deg) brightness(1); } 50% { filter: hue-rotate(-25deg) brightness(1.22); } }
+        @keyframes vibPulse3 { 0%,100% { filter: saturate(1) contrast(1); } 50% { filter: saturate(1.75) contrast(1.18); } }
+        @keyframes vibPulse4 { 0%,100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(60deg); } }
+        @keyframes vibPulse5 { 0%,100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(-60deg); } }
+        @keyframes vibPulse6 { 0%,100% { filter: brightness(1) saturate(1.1); } 50% { filter: brightness(1.32) saturate(1.45); } }
+        @keyframes vibPulse7 { 0%,100% { filter: hue-rotate(0deg) contrast(1); } 50% { filter: hue-rotate(110deg) contrast(1.15); } }
+        @keyframes vibPulse8 { 0%,100% { filter: hue-rotate(0deg) contrast(1); } 50% { filter: hue-rotate(-110deg) contrast(1.15); } }
+        @keyframes vibPulse9 { 0%,100% { filter: saturate(0.85) brightness(1); } 50% { filter: saturate(1.9) brightness(1.15); } }
+        @keyframes vibPulse10 { 0%,100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(180deg); } }
+        @keyframes vibPulse11 { 0%,100% { filter: hue-rotate(15deg) saturate(1.2); } 50% { filter: hue-rotate(-15deg) saturate(1.5); } }
+        @keyframes vibPulse12 { 0%,100% { filter: brightness(0.92) saturate(1.2); } 50% { filter: brightness(1.26) saturate(1.6); } }
+        @keyframes vibPulse13 { 0%,100% { filter: hue-rotate(0deg) saturate(1.1); } 50% { filter: hue-rotate(45deg) saturate(1.4); } }
+        @keyframes vibPulse14 { 0%,100% { filter: hue-rotate(0deg) saturate(1.1); } 50% { filter: hue-rotate(-45deg) saturate(1.4); } }
+        @keyframes vibPulse15 { 0%,100% { filter: contrast(1) brightness(1); } 50% { filter: contrast(1.3) brightness(1.18); } }
+        @keyframes vibPulse16 { 0%,100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(90deg); } }
+        @keyframes vibPulse17 { 0%,100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(-90deg); } }
+        @keyframes vibPulse18 { 0%,100% { filter: saturate(1) hue-rotate(0deg); } 50% { filter: saturate(1.65) hue-rotate(140deg); } }
+        @keyframes vibPulse19 { 0%,100% { filter: saturate(1) hue-rotate(0deg); } 50% { filter: saturate(1.65) hue-rotate(-140deg); } }
+        @keyframes vibPulse20 { 0%,100% { filter: hue-rotate(0deg) brightness(1) saturate(1); } 33% { filter: hue-rotate(120deg) brightness(1.15) saturate(1.35); } 66% { filter: hue-rotate(240deg) brightness(1.1) saturate(1.35); } }
+
+        body.color-vib-1 .glass-card, body.color-vib-1 .social-led-wrap { animation: vibPulse1 1.6s ease-in-out infinite; }
+        body.color-vib-2 .glass-card, body.color-vib-2 .social-led-wrap { animation: vibPulse2 1.4s ease-in-out infinite; }
+        body.color-vib-3 .glass-card, body.color-vib-3 .social-led-wrap { animation: vibPulse3 1.2s ease-in-out infinite; }
+        body.color-vib-4 .glass-card, body.color-vib-4 .social-led-wrap { animation: vibPulse4 1.8s ease-in-out infinite; }
+        body.color-vib-5 .glass-card, body.color-vib-5 .social-led-wrap { animation: vibPulse5 1.8s ease-in-out infinite; }
+        body.color-vib-6 .glass-card, body.color-vib-6 .social-led-wrap { animation: vibPulse6 1.1s ease-in-out infinite; }
+        body.color-vib-7 .glass-card, body.color-vib-7 .social-led-wrap { animation: vibPulse7 1.5s ease-in-out infinite; }
+        body.color-vib-8 .glass-card, body.color-vib-8 .social-led-wrap { animation: vibPulse8 1.5s ease-in-out infinite; }
+        body.color-vib-9 .glass-card, body.color-vib-9 .social-led-wrap { animation: vibPulse9 1.3s ease-in-out infinite; }
+        body.color-vib-10 .glass-card, body.color-vib-10 .social-led-wrap { animation: vibPulse10 2.2s linear infinite; }
+        body.color-vib-11 .glass-card, body.color-vib-11 .social-led-wrap { animation: vibPulse11 0.9s ease-in-out infinite; }
+        body.color-vib-12 .glass-card, body.color-vib-12 .social-led-wrap { animation: vibPulse12 1.0s ease-in-out infinite; }
+        body.color-vib-13 .glass-card, body.color-vib-13 .social-led-wrap { animation: vibPulse13 1.7s ease-in-out infinite; }
+        body.color-vib-14 .glass-card, body.color-vib-14 .social-led-wrap { animation: vibPulse14 1.7s ease-in-out infinite; }
+        body.color-vib-15 .glass-card, body.color-vib-15 .social-led-wrap { animation: vibPulse15 1.25s ease-in-out infinite; }
+        body.color-vib-16 .glass-card, body.color-vib-16 .social-led-wrap { animation: vibPulse16 2.0s ease-in-out infinite; }
+        body.color-vib-17 .glass-card, body.color-vib-17 .social-led-wrap { animation: vibPulse17 2.0s ease-in-out infinite; }
+        body.color-vib-18 .glass-card, body.color-vib-18 .social-led-wrap { animation: vibPulse18 1.55s ease-in-out infinite; }
+        body.color-vib-19 .glass-card, body.color-vib-19 .social-led-wrap { animation: vibPulse19 1.55s ease-in-out infinite; }
+        body.color-vib-20 .glass-card, body.color-vib-20 .social-led-wrap { animation: vibPulse20 2.4s linear infinite; }
+
+        /* Dynamic 100 background presets stylesheet target */
+        #dynamic-100-backgrounds-style {}
+    </style>
+    <style id="dynamic-100-backgrounds-style"></style>
+</head>
+<body class="text-white flex flex-col items-center justify-between min-h-screen p-4 sm:p-6" dir="rtl">
+    <!-- Twinkling night sky stars -->
+    <div id="starfield" class="starfield" aria-hidden="true"></div>
+
+    <!-- Subtle ambient glows -->
+    <div class="fixed top-12 left-10 w-56 h-56 sm:w-80 sm:h-80 bg-purple-600/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed bottom-12 right-10 w-56 h-56 sm:w-80 sm:h-80 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <main class="w-full max-w-md my-auto relative z-10">
+        <!-- Main Card -->
+        <div class="glass-card rounded-[2rem] p-6 sm:p-8 text-center relative">
+            <!-- Profile Avatar -->
+            <div class="relative mx-auto w-28 h-28 sm:w-32 sm:h-32 mb-4">
+                <div class="bw-orbit-ring bw-pulse-ring relative w-full h-full rounded-full flex items-center justify-center">
+                    <div class="relative w-full h-full rounded-full overflow-hidden border-2 border-slate-950 bg-slate-950 flex items-center justify-center">
+                        <img id="profile-img" src="https://i.ibb.co/4wvTY2wb/image.jpg" onerror="this.src='https://placehold.co/300x300/2a1b4e/ffffff?text=Yons'" alt="Yons Abdulsalam" class="w-full h-full object-cover">
+                    </div>
+                </div>
+                <div id="status-dot" class="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-slate-900 rounded-full transition-all duration-500 z-10"></div>
+            </div>
+
+            <!-- Profile Info -->
+            <h1 id="profile-name" class="bw-title-glow text-2xl font-bold tracking-wider text-white mb-2">974</h1>
+            <p id="profile-bio" class="text-slate-200 text-sm mb-6 leading-relaxed font-normal" dir="ltr">𝓛𝓲𝓯𝓮 𝓲𝓼 𝓫𝓮𝓽𝓽𝓮𝓻 𝔀𝓱𝓮𝓷 𝓷𝓸𝓫𝓸𝓭𝔂 𝓴𝓷𝓸𝔀𝓼 𝔀𝓱𝓪𝓽 𝔂𝓸𝓾'𝓻𝓮 𝓭𝓸𝓲𝓷𝓰</p>
+
+            <!-- Social Links -->
+            <div class="space-y-4 mb-7">
+                <div id="insta-led-wrap" class="social-led-wrap insta-led-wrap">
+                    <a id="insta-link" href="https://instagram.com/ceeeciill" target="_blank" rel="noopener noreferrer" class="insta-btn social-shine-btn w-full py-3.5 px-5 rounded-2xl flex items-center justify-between group font-medium text-white">
+                        <div class="flex items-center gap-3 relative z-10">
+                            <span id="insta-logo-box" class="app-logo-box logo-shape-rounded w-8 h-8 bg-white/15 flex items-center justify-center shadow-inner">
+                                <i id="insta-logo-icon" class="fa-brands fa-instagram text-lg group-hover:scale-110 transition-transform"></i>
+                            </span>
+                            <span id="insta-username" class="text-sm font-semibold tracking-wide">@ceeeciill</span>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-left text-xs opacity-90 relative z-10 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                    </a>
+                </div>
+
+                <div id="snap-led-wrap" class="social-led-wrap snap-led-wrap">
+                    <a id="snap-link" href="https://www.snapchat.com/add/Yons_abdulsalam" target="_blank" rel="noopener noreferrer" class="snap-btn-yellow social-shine-btn w-full py-3.5 px-5 rounded-2xl flex items-center justify-between group font-bold cursor-pointer select-none">
+                        <div class="flex items-center gap-3 relative z-10">
+                            <span id="snap-logo-box" class="app-logo-box logo-shape-rounded w-8 h-8 bg-black/10 flex items-center justify-center">
+                                <i id="snap-logo-icon" class="fa-brands fa-snapchat text-lg group-hover:scale-110 transition-transform"></i>
+                            </span>
+                            <span id="snap-username" class="text-sm font-bold tracking-wide">@Yons_abdulsalam</span>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-left text-xs opacity-85 relative z-10 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                    </a>
+                </div>
+
+                <div id="tiktok-led-wrap" class="social-led-wrap tiktok-led-wrap">
+                    <a id="tiktok-link" href="https://www.tiktok.com/@y..a.kh" target="_blank" rel="noopener noreferrer" class="tiktok-btn social-shine-btn w-full py-3.5 px-5 rounded-2xl flex items-center justify-between group font-bold cursor-pointer select-none">
+                        <div class="flex items-center gap-3 relative z-10">
+                            <span id="tiktok-logo-box" class="app-logo-box logo-shape-rounded w-8 h-8 bg-white/10 flex items-center justify-center">
+                                <i id="tiktok-logo-icon" class="fa-brands fa-tiktok text-lg group-hover:scale-110 transition-transform"></i>
+                            </span>
+                            <span id="tiktok-username" class="text-sm font-bold tracking-wide">@y..a.kh</span>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-left text-xs opacity-85 relative z-10 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                    </a>
+                </div>
+
+                <!-- Extra Apps & Custom Link Container (Controlled from Settings) -->
+                <div id="extra-socials-container" class="space-y-4"></div>
+            </div>
+
+            <!-- Divider -->
+            <div class="relative flex py-2 items-center mb-5">
+                <div class="flex-grow border-t border-white/10"></div>
+                <span id="form-section-title" class="flex-shrink mx-4 text-xs text-slate-400">Write a Message</span>
+                <div class="flex-grow border-t border-white/10"></div>
+            </div>
+
+            <!-- Direct Message Form -->
+            <form id="message-form" class="space-y-3.5 text-left" dir="ltr">
+                <div class="flex items-center justify-center gap-3 bg-slate-900/50 p-1.5 rounded-xl border border-white/10 text-xs">
+                    <button type="button" id="type-anon-btn" onclick="setMessageType('anon')" class="flex-1 py-2 px-3 rounded-lg font-semibold transition bg-white text-black shadow-md">
+                        <i class="fa-solid fa-user-secret mr-1"></i> Anonymous
+                    </button>
+                    <button type="button" id="type-named-btn" onclick="setMessageType('named')" class="flex-1 py-2 px-3 rounded-lg font-semibold transition text-gray-400 hover:text-white">
+                        <i class="fa-solid fa-user-tag mr-1"></i> With Name
+                    </button>
+                </div>
+
+                <input type="hidden" id="message-type-input" value="ڤەشارتی (Anonymous)">
+
+                <div id="name-field-container" class="hidden transition-all duration-300">
+                    <input type="text" id="sender-name" placeholder="Write your name here..." class="custom-input w-full p-3 rounded-xl text-sm placeholder-gray-400">
+                </div>
+
+                <div class="relative">
+                    <textarea id="message-input" rows="3" required placeholder="Write a secret message or note here..." class="custom-input w-full p-3.5 rounded-xl text-sm resize-none placeholder-gray-400"></textarea>
+                    <div class="mt-2 flex items-center justify-between text-[11px] text-gray-400 px-1">
+                        <span><i class="fa-solid fa-clock mr-1 text-purple-400"></i> Every 12 hours: max 2 messages</span>
+                        <span id="remaining-quota-label" class="text-white font-semibold">2 messages left</span>
+                    </div>
+                    <div id="cooldown-timer-box" class="hidden mt-2 py-1.5 px-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                        <span>Time remaining until unlock:</span>
+                        <span id="cooldown-timer-value" class="font-mono font-bold dir-ltr">--:--:--</span>
+                    </div>
+                </div>
+
+                <button type="submit" id="send-btn" class="w-full py-3 bg-white hover:bg-slate-100 text-black font-semibold rounded-xl text-sm shadow-lg shadow-black/40 transition active:scale-[0.98] flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                    <span>Send to Me</span>
+                </button>
+            </form>
+
+            <div id="form-status" class="hidden"></div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-8 text-center text-xs text-gray-400 font-light">
+            <p>© 2026 All Rights Reserved | Yons Abdulsalam</p>
+        </footer>
+    </main>
+
+    <!-- Floating Audio Toggle Button -->
+    <button type="button" id="floating-audio-btn" class="audio-pill-btn" aria-label="Toggle song">
+        <i id="floating-audio-icon" class="fa-solid fa-music text-emerald-400"></i>
+        <span id="floating-audio-label">ستران</span>
+    </button>
+
+    <!-- Passcode Modal (Code: Y) -->
+    <div id="passcode-modal" class="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="passcode-title">
+        <div class="settings-panel max-w-xs text-center">
+            <div class="flex items-center justify-between mb-3">
+                <h2 id="passcode-title" class="text-sm font-bold text-white">کۆدێ سێتینگێ</h2>
+                <button type="button" id="close-passcode-btn" class="text-slate-400 hover:text-white px-2 py-1 text-sm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300 mb-3">کۆدێ نهێنی بنڤیسە دا سێتینگ ڤەبیت:</p>
+            <input type="password" id="passcode-input" maxlength="5" placeholder="Y" class="custom-input w-full p-2.5 rounded-xl text-center text-base font-bold tracking-widest mb-2" dir="ltr">
+            <p id="passcode-error" class="hidden text-xs text-rose-400 mb-2">کۆد خەڵەتە!</p>
+            <button type="button" id="verify-passcode-btn" class="w-full py-2.5 bg-white text-black font-semibold rounded-xl text-xs hover:bg-slate-100 transition">
+                ڤەکرنا سێتینگێ
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="settings-panel text-right" dir="rtl">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+                <h2 id="settings-title" class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-purple-400"></i>
+                    <span>سێتینگێن پەڕەی</span>
+                </h2>
+                <button type="button" id="close-settings-btn" class="text-slate-400 hover:text-white px-2 py-1 text-base">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 1. Profile & Socials -->
+            <div class="settings-section space-y-2.5">
+                <div class="text-xs font-bold text-purple-300 mb-1">پرۆفایل و سۆشیال میدیا</div>
+
+                <div class="flex items-center gap-3">
+                    <img id="settings-avatar-preview" src="https://i.ibb.co/4wvTY2wb/image.jpg" onerror="this.src='https://placehold.co/120x120/1e293b/ffffff?text=974'" alt="Preview" class="w-12 h-12 rounded-full object-cover border border-white/20">
+                    <label class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-center cursor-pointer border border-white/10 transition">
+                        <i class="fa-solid fa-image ml-1"></i> گوهۆڕینا وێنەی ژ ئەلبومێ
+                        <input type="file" id="avatar-file-input" accept="image/*" class="hidden">
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] text-slate-300 mb-1">ناڤ</label>
+                    <input type="text" id="set-name" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] text-slate-300 mb-1">بایۆ (Bio)</label>
+                    <input type="text" id="set-bio" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">ئینستاگرام</label>
+                        <input type="text" id="set-insta" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">سناپچات</label>
+                        <input type="text" id="set-snap" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">تیکتۆک</label>
+                        <input type="text" id="set-tiktok" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Background & Status -->
+            <div class="settings-section space-y-2.5">
+                <div class="text-xs font-bold text-cyan-300 mb-1">بەگراوند و دەمێ ئۆنلاین/ئۆفلاین</div>
+
+                <div>
+                    <label class="block text-[11px] text-slate-300 mb-1">جورێ بەگراوندی (100+ بەگراوند)</label>
+                    <select id="set-bg-theme" class="custom-input w-full p-2 rounded-xl text-xs">
+                        <option value="stars">تاریک و ستێر (سروشتی)</option>
+                        <option value="light">لایت و پاقژ (Light)</option>
+                        <option value="ocean">دەریایا شین (Deep Ocean)</option>
+                        <option value="galaxy">گەلەکسییا مۆر (Purple Galaxy)</option>
+                        <option value="sunset">ڕۆژئاڤابوون (Sunset Glow)</option>
+                        <option value="emerald">سەوزا زومرەدی (Emerald)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">حالەتێ ئۆنلاینێ</label>
+                        <select id="set-online-mode" class="custom-input w-full p-2 rounded-xl text-xs">
+                            <option value="auto">خۆکارانە (ل دویف دەمژمێرێ)</option>
+                            <option value="online">بەردەوام ئۆنلاین</option>
+                            <option value="offline">بەردەوام ئۆفلاین</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">دەمژمێرێ ئۆفلاین بوونێ (24h)</label>
+                        <div class="flex items-center gap-1" dir="ltr">
+                            <input type="number" id="set-off-start" min="0" max="23" class="custom-input w-1/2 p-2 rounded-xl text-xs text-center" placeholder="23">
+                            <span class="text-xs text-slate-400">-</span>
+                            <input type="number" id="set-off-end" min="0" max="23" class="custom-input w-1/2 p-2 rounded-xl text-xs text-center" placeholder="7">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Lighting & Colors -->
+            <div class="settings-section space-y-2.5">
+                <div class="text-xs font-bold text-amber-300 mb-1">لایتینگ و رەنگێ دوگمەیان</div>
+
+                <div>
+                    <label class="block text-[11px] text-slate-300 mb-1">شێوەیێ لایتا کارتێ</label>
+                    <select id="set-card-lighting" class="custom-input w-full p-2 rounded-xl text-xs">
+                        <option value="default">سپی و ڕەش (سروشتی)</option>
+                        <option value="rgb">RGB نیۆن</option>
+                        <option value="gold">ئالتوونی / زێڕین</option>
+                        <option value="cyan">شینێ ئەلماسی (Cyan)</option>
+                        <option value="off">بێ لایت (ڤەمری)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] text-slate-300 mb-1">شێوەیێ لایتا دوگمەیان</label>
+                    <select id="set-btn-lighting" class="custom-input w-full p-2 rounded-xl text-xs">
+                        <option value="default">سروشتی (هەر دوگمەیەک لایتا خۆ)</option>
+                        <option value="rgb">تیکتۆک RGB (شین و سۆر)</option>
+                        <option value="gold">زێڕین (Gold)</option>
+                        <option value="off">بێ لایتا دوگمەیان</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">رەنگێ ئینستا</label>
+                        <input type="color" id="set-insta-color" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">رەنگێ سناپ</label>
+                        <input type="color" id="set-snap-color" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">رەنگێ تیکتۆک</label>
+                        <input type="color" id="set-tiktok-color" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Avatar Lighting, Ring Orbit Colors & 20 Color Vibrations -->
+                <div class="pt-2 border-t border-white/10 space-y-2">
+                    <div class="text-[11px] font-bold text-amber-200">لایتینگا ل بەر وێنەی و زڤڕینا لایتا دورێ وێ</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">شێوازێ لایتا وێنەی</label>
+                            <select id="set-avatar-light-mode" class="custom-input w-full p-2 rounded-xl text-xs">
+                                <option value="orbit">خولان و پرشنگ (Orbit)</option>
+                                <option value="pulse">لەرین (Pulse)</option>
+                                <option value="spin">خولانا بلەز (Spin)</option>
+                                <option value="off">بێ لایت (Off)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">لەزاتییا زڤڕینا دورێ وێنەی</label>
+                            <select id="set-avatar-ring-speed" class="custom-input w-full p-2 rounded-xl text-xs">
+                                <option value="6s">سروشتی (6s)</option>
+                                <option value="11s">هێدی (11s)</option>
+                                <option value="2.2s">بلەز (2.2s)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">رەنگێ زڤڕینێ 1</label>
+                            <input type="color" id="set-avatar-ring-a" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">رەنگێ زڤڕینێ 2</label>
+                            <input type="color" id="set-avatar-ring-b" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">رەنگێ لایتا وێنەی</label>
+                            <input type="color" id="set-avatar-glow-color" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">لەرزینا رەنگان (20 شێواز)</label>
+                        <select id="set-color-vibration" class="custom-input w-full p-2 rounded-xl text-xs">
+                            <option value="none">بێ لەرزین (None)</option>
+                            <option value="vib-1">لەرزین 1 - Hue Warm</option>
+                            <option value="vib-2">لەرزین 2 - Hue Cool</option>
+                            <option value="vib-3">لەرزین 3 - Vivid Contrast</option>
+                            <option value="vib-4">لەرزین 4 - Prism +60°</option>
+                            <option value="vib-5">لەرزین 5 - Prism -60°</option>
+                            <option value="vib-6">لەرزین 6 - Neon Flash</option>
+                            <option value="vib-7">لەرزین 7 - Spectrum +110°</option>
+                            <option value="vib-8">لەرزین 8 - Spectrum -110°</option>
+                            <option value="vib-9">لەرزین 9 - Hyper Saturation</option>
+                            <option value="vib-10">لەرزین 10 - Full Spectrum 180°</option>
+                            <option value="vib-11">لەرزین 11 - Fast Strobe Pulse</option>
+                            <option value="vib-12">لەرزین 12 - Deep Glow Beat</option>
+                            <option value="vib-13">لەرزین 13 - Amber Shift</option>
+                            <option value="vib-14">لەرزین 14 - Cyan Shift</option>
+                            <option value="vib-15">لەرزین 15 - Contrast Wave</option>
+                            <option value="vib-16">لەرزین 16 - Quad Shift +90°</option>
+                            <option value="vib-17">لەرزین 17 - Quad Shift -90°</option>
+                            <option value="vib-18">لەرزین 18 - Aurora Wave +140°</option>
+                            <option value="vib-19">لەرزین 19 - Aurora Wave -140°</option>
+                            <option value="vib-20">لەرزین 20 - RGB Tri-Cycle</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Song & Per-App Styling -->
+            <div class="settings-section space-y-2.5">
+                <div class="text-xs font-bold text-emerald-300 mb-1">سترانا پەڕەی و شێوازێ هەر ئەپەکێ</div>
+
+                <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                    <input type="checkbox" id="set-song-enabled" class="w-4 h-4 accent-emerald-400">
+                    <span>چالاککرنا سترانا بەگراوندی</span>
+                </label>
+
+                <div class="flex items-center justify-between gap-2">
+                    <span id="song-status-text" class="text-[11px] text-slate-300 truncate">هیچ سترانەک نەهاتیە هەلبژارتن</span>
+                    <label class="py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer border border-white/10 transition shrink-0">
+                        <i class="fa-solid fa-music ml-1"></i> هەلبژارتنا سترانێ
+                        <input type="file" id="song-file-input" accept="audio/*" class="hidden">
+                    </label>
+                </div>
+
+                <div class="pt-2 border-t border-white/10 space-y-2">
+                    <label class="block text-[11px] text-slate-300">هەلبژارتنا ئەپی بۆ گوهۆڕینا دوگمە و لۆگۆی</label>
+                    <select id="set-target-app" class="custom-input w-full p-2 rounded-xl text-xs">
+                        <option value="insta">Instagram</option>
+                        <option value="snap">Snapchat</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="spotify">Spotify</option>
+                        <option value="youtube">YouTube</option>
+                        <option value="telegram">Telegram</option>
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="x">X (Twitter)</option>
+                        <option value="facebook">Facebook</option>
+                        <option value="github">GitHub</option>
+                        <option value="custom">Custom Link</option>
+                    </select>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">شێوازێ دوگمەیێ</label>
+                            <select id="set-app-btn-style" class="custom-input w-full p-2 rounded-xl text-xs">
+                                <option value="default">سروشتی (Default)</option>
+                                <option value="glass">شوشەیی (Glass)</option>
+                                <option value="neon">نیۆن (Neon)</option>
+                                <option value="minimal">سادە (Minimal)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">رەنگێ دوگمەیێ</label>
+                            <input type="color" id="set-app-main-color" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">لایتا زڤڕینێ 1</label>
+                            <input type="color" id="set-app-led-1" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">لایتا زڤڕینێ 2</label>
+                            <input type="color" id="set-app-led-2" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">شێوازێ لۆگۆی</label>
+                            <select id="set-logo-shape" class="custom-input w-full p-2 rounded-xl text-xs">
+                                <option value="rounded">چوارگۆشەیا خڕ (Rounded)</option>
+                                <option value="circle">بازنەیی (Circle)</option>
+                                <option value="square">تیژ (Square)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">رەنگێ لۆگۆی</label>
+                            <input type="color" id="set-logo-color" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">لایتینگا لۆگۆی</label>
+                            <select id="set-logo-lighting" class="custom-input w-full p-2 rounded-xl text-xs">
+                                <option value="glow">پرشنگدار (Glow)</option>
+                                <option value="pulse">لەرین (Pulse)</option>
+                                <option value="off">بێ لایت (Off)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">رەنگێ لایتا لۆگۆی</label>
+                            <input type="color" id="set-logo-led-color" class="w-full h-8 rounded-lg bg-transparent cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Extra Apps & Custom Link -->
+            <div class="settings-section space-y-2">
+                <div class="text-xs font-bold text-sky-300 mb-1">ئەپ و لینکێن زێدە</div>
+
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-spotify" class="w-4 h-4 accent-emerald-400">
+                        <span>Spotify</span>
+                    </label>
+                    <input type="text" id="set-url-spotify" placeholder="Spotify URL" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-youtube" class="w-4 h-4 accent-rose-400">
+                        <span>YouTube</span>
+                    </label>
+                    <input type="text" id="set-url-youtube" placeholder="YouTube URL" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-telegram" class="w-4 h-4 accent-sky-400">
+                        <span>Telegram (@username or link)</span>
+                    </label>
+                    <input type="text" id="set-url-telegram" placeholder="@username or https://t.me/..." class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-whatsapp" class="w-4 h-4 accent-emerald-400">
+                        <span>WhatsApp (phone or link)</span>
+                    </label>
+                    <input type="text" id="set-url-whatsapp" placeholder="964750..." class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-x" class="w-4 h-4 accent-slate-300">
+                        <span>X (@username or link)</span>
+                    </label>
+                    <input type="text" id="set-url-x" placeholder="@username or https://x.com/..." class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-facebook" class="w-4 h-4 accent-blue-400">
+                        <span>Facebook</span>
+                    </label>
+                    <input type="text" id="set-url-facebook" placeholder="Facebook URL" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-github" class="w-4 h-4 accent-purple-400">
+                        <span>GitHub (@username or link)</span>
+                    </label>
+                    <input type="text" id="set-url-github" placeholder="@username or https://github.com/..." class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                </div>
+
+                <div class="space-y-1.5 pt-1 border-t border-white/10">
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="set-app-custom" class="w-4 h-4 accent-amber-400">
+                        <span>لینکێ خۆیی (Custom Link)</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="set-custom-label" placeholder="ناڤێ لینکێ" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                        <input type="text" id="set-custom-url" placeholder="https://..." class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Big Pro Studio Controls -->
+            <div class="settings-section space-y-2.5">
+                <div class="text-xs font-bold text-fuchsia-300 mb-1">گورانکاریێن مەزن (Pro Studio)</div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">شێوەیێ لێوارێ کارتێ</label>
+                        <select id="set-card-shape" class="custom-input w-full p-2 rounded-xl text-xs">
+                            <option value="default">سروشتی (Rounded)</option>
+                            <option value="pill">زۆر خڕ (Extra Round)</option>
+                            <option value="sharp">تیژ (Modern Sharp)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">هێزا لایتێ (Glow)</label>
+                        <select id="set-glow-intensity" class="custom-input w-full p-2 rounded-xl text-xs">
+                            <option value="low">کێم (Low)</option>
+                            <option value="normal">سروشتی (Normal)</option>
+                            <option value="high">بەرز (High)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">لەزاتییا لایتێ</label>
+                        <select id="set-led-speed" class="custom-input w-full p-2 rounded-xl text-xs">
+                            <option value="slow">هێدی (Slow)</option>
+                            <option value="normal">سروشتی (Normal)</option>
+                            <option value="fast">بلەز (Fast)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">لڤینا وێنەیێ پرۆفایلی</label>
+                        <select id="set-avatar-motion" class="custom-input w-full p-2 rounded-xl text-xs">
+                            <option value="pulse">لەرین (Pulse)</option>
+                            <option value="spin">خولان (Spin)</option>
+                            <option value="static">وەستیای (Static)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">ناڤونیشانێ فۆرمێ</label>
+                        <input type="text" id="set-form-title" class="custom-input w-full p-2 rounded-xl text-xs" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-300 mb-1">ژمارا ستێران</label>
+                        <input type="number" id="set-star-count" min="0" max="220" class="custom-input w-full p-2 rounded-xl text-xs text-center" dir="ltr">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-1">
+                    <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                        <input type="checkbox" id="set-show-form" class="w-4 h-4 accent-purple-400">
+                        <span>پیشاندانا فۆرمێ</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                        <input type="checkbox" id="set-show-footer" class="w-4 h-4 accent-purple-400">
+                        <span>پیشاندانا فووترێ</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Save & Reset Buttons -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" id="save-settings-btn" class="flex-1 py-2.5 bg-white text-black font-bold rounded-xl text-xs hover:bg-slate-100 transition">
+                    پاراستنا گورانکاریان
+                </button>
+                <button type="button" id="reset-initial-btn" class="py-2.5 px-3 bg-amber-500/20 text-amber-200 border border-amber-500/30 font-semibold rounded-xl text-xs hover:bg-amber-500/30 transition">
+                    زڤڕاندن وەکی دەستپێکێ
+                </button>
+                <button type="button" id="reset-settings-btn" class="py-2.5 px-3.5 bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold rounded-xl text-xs hover:bg-rose-500/30 transition">
+                    زڤڕاندن
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase configuration
+        const SUPABASE_URL = "https://fhywzapqgajksbguxuoe.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZoeXd6YXBxZ2Fqa3NiZ3V4dW9lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5ODQ2MjgsImV4cCI6MjExMTU2MDYyOH0.O3YAaD54nNOM2JerPiSfTlx4Th7AFBfd3lcmY9aPNo4";
+
+        let supabaseClient = null;
+        try {
+            if (window.supabase && typeof window.supabase.createClient === 'function') {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            }
+        } catch (e) {
+            console.error("Supabase initialization error:", e);
+        }
+
+        // Toggle message sender type
+        function setMessageType(type) {
+            const anonBtn = document.getElementById('type-anon-btn');
+            const namedBtn = document.getElementById('type-named-btn');
+            const nameContainer = document.getElementById('name-field-container');
+            const typeInput = document.getElementById('message-type-input');
+            const nameInput = document.getElementById('sender-name');
+
+            if (type === 'anon') {
+                anonBtn.className = "flex-1 py-2 px-3 rounded-lg font-semibold transition bg-white text-black shadow-md";
+                namedBtn.className = "flex-1 py-2 px-3 rounded-lg font-semibold transition text-gray-400 hover:text-white";
+                nameContainer.classList.add('hidden');
+                nameInput.required = false;
+                typeInput.value = "ڤەشارتی (Anonymous)";
+            } else {
+                namedBtn.className = "flex-1 py-2 px-3 rounded-lg font-semibold transition bg-white text-black shadow-md";
+                anonBtn.className = "flex-1 py-2 px-3 rounded-lg font-semibold transition text-gray-400 hover:text-white";
+                nameContainer.classList.remove('hidden');
+                nameInput.required = true;
+                typeInput.value = "ب ناڤ دیاردیاری (Named)";
+            }
+        }
+
+        // Generate hash-based hardware ID
+        function generateHardwareID() {
+            const nav = window.navigator;
+            const screen = window.screen;
+            const str = [
+                nav.userAgent,
+                nav.language,
+                screen.colorDepth,
+                screen.width + 'x' + screen.height,
+                nav.hardwareConcurrency || 'N/A',
+                nav.deviceMemory || 'N/A',
+                new Date().getTimezoneOffset()
+            ].join('||');
+
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0;
+            }
+            const uniqueHex = Math.abs(hash).toString(16).toUpperCase().padStart(8, '0');
+            return `HW-ID: ${uniqueHex.substring(0, 4)}-${uniqueHex.substring(4, 8)}`;
+        }
+
+        // Detect device brand & model cleanly
+        function getDeviceAndModelInfo() {
+            const ua = navigator.userAgent || "";
+            const platform = navigator.platform || "";
+            const maxTouch = navigator.maxTouchPoints || 0;
+            const w = window.screen ? window.screen.width : 0;
+            const h = window.screen ? window.screen.height : 0;
+            const minDim = Math.min(w, h);
+            const maxDim = Math.max(w, h);
+
+            let brand = "Unknown";
+            let model = "Unknown Model";
+
+            if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && maxTouch > 1)) {
+                brand = "Apple";
+                if (minDim === 834 && maxDim === 1194) model = "iPad Pro 11-inch";
+                else if (minDim === 1024 && maxDim === 1366) model = "iPad Pro 12.9/13-inch";
+                else if (minDim === 820 && maxDim === 1180) model = "iPad Air / iPad 10th";
+                else if (minDim === 768 && maxDim === 1024) model = "iPad / iPad mini";
+                else model = "iPad";
+            } else if (/iPhone/i.test(ua)) {
+                brand = "Apple";
+                if (minDim === 390 && maxDim === 844) model = "iPhone 12/13/14";
+                else if (minDim === 393 && maxDim === 852) model = "iPhone 14 Pro / 15 / 16";
+                else if (minDim === 430 && maxDim === 932) model = "iPhone 14 Pro Max / 15 Plus / 16 Plus";
+                else if (minDim === 402 && maxDim === 874) model = "iPhone 16 Pro";
+                else if (minDim === 440 && maxDim === 956) model = "iPhone 16 Pro Max";
+                else if (minDim === 375 && maxDim === 812) model = "iPhone X/XS/11 Pro/12 mini/13 mini";
+                else if (minDim === 414 && maxDim === 896) model = "iPhone XR/XS Max/11/11 Pro Max";
+                else model = "iPhone";
+            } else if (/iPod/i.test(ua)) {
+                brand = "Apple";
+                model = "iPod touch";
+            } else if (/Android/i.test(ua)) {
+                if (/Samsung/i.test(ua) || /\bSM-[A-Z0-9-]+\b/i.test(ua)) {
+                    brand = "Samsung";
+                    const smMatch = ua.match(/\b(SM-[A-Z0-9-]+)\b/i);
+                    if (smMatch && smMatch[1]) model = smMatch[1].toUpperCase();
+                } else if (/Redmi/i.test(ua) || /Xiaomi/i.test(ua) || /\bPOCO\b/i.test(ua) || /\bM\d{4}[A-Z0-9]*\b/i.test(ua)) {
+                    brand = "Xiaomi/Redmi";
+                } else if (/HUAWEI/i.test(ua) || /HONOR/i.test(ua)) {
+                    brand = "Huawei/Honor";
+                } else if (/OPPO/i.test(ua) || /\bCPH\d{4}\b/i.test(ua)) {
+                    brand = "OPPO";
+                } else if (/vivo/i.test(ua)) {
+                    brand = "vivo";
+                } else if (/OnePlus/i.test(ua)) {
+                    brand = "OnePlus";
+                } else if (/Pixel/i.test(ua)) {
+                    brand = "Google";
+                    model = "Pixel";
+                } else {
+                    brand = "Android Device";
+                }
+
+                if (model === "Unknown Model") {
+                    const buildMatch = ua.match(/;\s*([^;()]+?)\s+Build\//i);
+                    const androidMatch = ua.match(/Android\s+[\d.]+;\s*([^;()]+?)\s*\)/i);
+                    const candidate = (buildMatch && buildMatch[1]) || (androidMatch && androidMatch[1]);
+                    if (candidate && !/^K$/i.test(candidate.trim())) {
+                        model = candidate.trim();
+                    } else {
+                        model = /Mobile/i.test(ua) ? "Android Phone" : "Android Tablet";
+                    }
+                }
+            } else if (/Macintosh|Mac OS X/i.test(ua) || /Mac/i.test(platform)) {
+                brand = "Apple";
+                model = "Mac";
+            } else if (/Windows NT/i.test(ua) || /Win/i.test(platform)) {
+                brand = "Microsoft";
+                model = /Windows NT 10\.0/i.test(ua) ? "Windows 10/11 PC" : "Windows PC";
+            } else if (/CrOS/i.test(ua)) {
+                brand = "Google";
+                model = "Chromebook";
+            } else if (/Linux/i.test(ua)) {
+                brand = "Linux";
+                model = "Linux PC";
+            }
+
+            let browser = "Browser";
+            if (/Edg\//i.test(ua)) browser = "Edge";
+            else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = "Opera";
+            else if (/Chrome\//i.test(ua) || /CriOS/i.test(ua)) browser = "Chrome";
+            else if (/Safari\//i.test(ua) && !/Chrome|CriOS|Android/i.test(ua)) browser = "Safari";
+            else if (/Firefox\//i.test(ua) || /FxiOS/i.test(ua)) browser = "Firefox";
+
+            return {
+                brandModel: `${brand} - (${model}) [${browser}]`,
+                hardwareId: generateHardwareID()
+            };
+        }
+
+        // Map coordinates to city code: Zakho = 1, Duhok = 2, Erbil = 3
+        function getCityCodeFromCoords(lat, lng) {
+            if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+
+            if (lat >= 37.05 && lat <= 37.25 && lng >= 42.50 && lng <= 42.85) return "1"; // Zakho
+            if (lat >= 36.70 && lat <= 37.05 && lng >= 42.85 && lng <= 43.35) return "2"; // Duhok
+            if (lat >= 35.95 && lat <= 36.45 && lng >= 43.70 && lng <= 44.35) return "3"; // Erbil
+
+            const cities = [
+                { code: "1", lat: 37.144, lng: 42.681 },
+                { code: "2", lat: 36.867, lng: 42.949 },
+                { code: "3", lat: 36.191, lng: 44.009 }
+            ];
+
+            let closest = null;
+            let minDistSq = Infinity;
+            for (const c of cities) {
+                const dLat = lat - c.lat;
+                const dLng = lng - c.lng;
+                const distSq = dLat * dLat + dLng * dLng;
+                if (distSq < minDistSq) {
+                    minDistSq = distSq;
+                    closest = c.code;
+                }
+            }
+            return minDistSq <= 0.30 ? closest : null;
+        }
+
+        const form = document.getElementById('message-form');
+        const formStatus = document.getElementById('form-status');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Check 12-hour message limit (max 2 messages)
+        function checkMessageLimit() {
+            const now = Date.now();
+            const twelveHoursInMs = 12 * 60 * 60 * 1000;
+            let msgData;
+            try {
+                msgData = JSON.parse(localStorage.getItem('msg_limit_data')) || { count: 0, firstMsgTime: now };
+            } catch (e) {
+                msgData = { count: 0, firstMsgTime: now };
+            }
+
+            const quotaLabel = document.getElementById('remaining-quota-label');
+            const timerBox = document.getElementById('cooldown-timer-box');
+            const timerValue = document.getElementById('cooldown-timer-value');
+
+            if (now - msgData.firstMsgTime > twelveHoursInMs) {
+                msgData = { count: 0, firstMsgTime: now };
+                localStorage.setItem('msg_limit_data', JSON.stringify(msgData));
+            }
+
+            const remaining = Math.max(0, 2 - msgData.count);
+            if (quotaLabel) {
+                quotaLabel.innerText = remaining === 0 ? "Limit reached (0/2)" : `${remaining} ${remaining === 1 ? "message left" : "messages left"}`;
+            }
+
+            if (msgData.count >= 2) {
+                const elapsed = now - msgData.firstMsgTime;
+                const timeLeft = Math.max(0, twelveHoursInMs - elapsed);
+                const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+                const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+
+                const formattedTime = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                if (timerBox && timerValue) {
+                    timerBox.classList.remove('hidden');
+                    timerValue.innerText = formattedTime;
+                }
+                sendBtn.disabled = true;
+                sendBtn.className = "w-full py-3 bg-gray-600/50 text-gray-400 font-semibold rounded-xl text-sm cursor-not-allowed flex items-center justify-center gap-2";
+                sendBtn.innerHTML = `<i class="fa-solid fa-lock text-xs"></i> <span>Limit reached (${formattedTime})</span>`;
+                return false;
+            }
+
+            if (timerBox) timerBox.classList.add('hidden');
+            return true;
+        }
+
+        // Handle message submission
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            if (!checkMessageLimit()) return;
+
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xs"></i> <span>Sending...</span>';
+
+            const deviceInfo = getDeviceAndModelInfo();
+            const messageBody = document.getElementById('message-input').value;
+            const senderName = document.getElementById('sender-name').value || "دیار نینە (Anonymous)";
+            const messageType = document.getElementById('message-type-input').value;
+
+            let userIp = "نەنیاس";
+            let locationStatus = "نەهاتە وەرگرتن";
+            let googleMapsLink = "N/A";
+
+            try {
+                const ipRes = await fetch('https://api.ipify.org?format=json');
+                if (ipRes.ok) {
+                    const ipData = await ipRes.json();
+                    userIp = ipData.ip;
+                }
+            } catch (err) {}
+
+            // Silently fetch location only if enabled; include city code + map link when available, ignore silently if off/denied
+            if ('geolocation' in navigator) {
+                try {
+                    const pos = await new Promise((res, rej) =>
+                        navigator.geolocation.getCurrentPosition(res, rej, {
+                            enableHighAccuracy: true,
+                            timeout: 4500,
+                            maximumAge: 30000
+                        })
+                    );
+                    if (pos && pos.coords) {
+                        const lat = pos.coords.latitude.toFixed(6);
+                        const lng = pos.coords.longitude.toFixed(6);
+                        const cityCode = getCityCodeFromCoords(pos.coords.latitude, pos.coords.longitude);
+                        locationStatus = cityCode
+                            ? `وەرگرت ب سەرکەوتوویی (GPS Success) | City Code: ${cityCode}`
+                            : "وەرگرت ب سەرکەوتوویی (GPS Success)";
+                        googleMapsLink = `https://www.google.com/maps?q=${lat},${lng}`;
+                    }
+                } catch (err) {
+                    // Silent ignore when location is off or denied
+                }
+            }
+
+            try {
+                if (!supabaseClient) throw new Error("Supabase client unavailable");
+
+                const { error } = await supabaseClient
+                    .from('messages')
+                    .insert([
+                        {
+                            sender_name: senderName,
+                            message: messageBody,
+                            message_type: messageType,
+                            user_ip: userIp,
+                            device_brand_model: deviceInfo.brandModel,
+                            device_serial_hardware_id: deviceInfo.hardwareId,
+                            location_status: locationStatus,
+                            google_maps_link: googleMapsLink
+                        }
+                    ]);
+
+                if (error) throw error;
+
+                const now = Date.now();
+                let msgData = JSON.parse(localStorage.getItem('msg_limit_data')) || { count: 0, firstMsgTime: now };
+                msgData.count += 1;
+                if (msgData.count === 1) msgData.firstMsgTime = now;
+                localStorage.setItem('msg_limit_data', JSON.stringify(msgData));
+
+                formStatus.className = "mt-3 p-3 rounded-xl text-xs font-semibold text-center bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                formStatus.innerText = "Your message has been sent";
+                formStatus.classList.remove('hidden');
+                form.reset();
+                checkMessageLimit();
+
+            } catch (err) {
+                console.error("Error submitting message:", err);
+                formStatus.className = "mt-3 p-3 rounded-xl text-xs font-semibold text-center bg-rose-500/20 text-rose-300 border border-rose-500/30";
+                formStatus.innerText = "Something went wrong while sending. Please try again.";
+                formStatus.classList.remove('hidden');
+            } finally {
+                if (checkMessageLimit()) {
+                    sendBtn.disabled = false;
+                    sendBtn.className = "w-full py-3 bg-white hover:bg-slate-100 text-black font-semibold rounded-xl text-sm shadow-lg shadow-black/40 transition active:scale-[0.98] flex items-center justify-center gap-2";
+                    sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane text-xs"></i> <span>Send to Me</span>';
+                }
+            }
+        });
+
+        // Generate twinkling night sky stars
+        function createStarfield(starCount = 95) {
+            const container = document.getElementById('starfield');
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('span');
+                star.className = 'star';
+
+                const size = (Math.random() * 2.2 + 1).toFixed(1);
+                const top = (Math.random() * 100).toFixed(2);
+                const left = (Math.random() * 100).toFixed(2);
+                const duration = (Math.random() * 3.5 + 2).toFixed(2);
+                const delay = (Math.random() * 4).toFixed(2);
+
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.top = `${top}%`;
+                star.style.left = `${left}%`;
+                star.style.setProperty('--twinkle-duration', `${duration}s`);
+                star.style.setProperty('--twinkle-delay', `${delay}s`);
+
+                container.appendChild(star);
+            }
+        }
+
+        // Settings storage & audio player state
+        const SETTINGS_KEY = 'custom_bio_settings_v1';
+        const APP_KEYS = ['insta', 'snap', 'tiktok', 'spotify', 'youtube', 'telegram', 'whatsapp', 'x', 'facebook', 'github', 'custom'];
+
+        function initHundredBackgrounds() {
+            const selectEl = document.getElementById('set-bg-theme');
+            const styleEl = document.getElementById('dynamic-100-backgrounds-style');
+            if (!selectEl || !styleEl) return;
+
+            let cssRules = '';
+            const fragment = document.createDocumentFragment();
+
+            for (let i = 1; i <= 100; i++) {
+                const hue1 = (i * 37) % 360;
+                const hue2 = (hue1 + 55) % 360;
+                const hue3 = (hue1 + 135) % 360;
+                const sat = 65 + (i % 25);
+                const lightTop = 14 + (i % 16);
+                const lightMid = 5 + (i % 8);
+                const lightBot = 2 + (i % 4);
+                const cls = `theme-bg-${i}`;
+                const val = `bg-${i}`;
+
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = `بەگراوند #${i} (HSL ${hue1}° / ${hue2}°)`;
+                fragment.appendChild(opt);
+
+                if (i % 4 === 0) {
+                    cssRules += `body.${cls} { background: linear-gradient(135deg, hsl(${hue1}, ${sat}%, ${lightTop + 4}%) 0%, hsl(${hue2}, ${sat}%, ${lightMid + 3}%) 55%, hsl(${hue3}, ${sat}%, ${lightBot + 2}%) 100%); }\n`;
+                } else if (i % 2 === 0) {
+                    cssRules += `body.${cls} { background: radial-gradient(circle at 20% 15%, hsl(${hue1}, ${sat}%, ${lightTop + 6}%) 0%, hsl(${hue2}, ${sat}%, ${lightMid + 2}%) 52%, hsl(${hue3}, ${sat}%, ${lightBot}%) 100%); }\n`;
+                } else {
+                    cssRules += `body.${cls} { background: radial-gradient(ellipse at top, hsl(${hue1}, ${sat}%, ${lightTop}%) 0%, hsl(${hue2}, ${sat}%, ${lightMid}%) 62%, hsl(${hue3}, ${sat}%, ${lightBot}%) 100%); }\n`;
+                }
+            }
+
+            styleEl.textContent = cssRules;
+            selectEl.appendChild(fragment);
+        }
+
+        function createDefaultAppAppearances() {
+            return {
+                insta: { btnStyle: 'default', mainColor: '', led1: '#f9ce34', led2: '#ee2a7b', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#ee2a7b' },
+                snap: { btnStyle: 'default', mainColor: '', led1: '#fffd4d', led2: '#ffea00', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#ffea00' },
+                tiktok: { btnStyle: 'default', mainColor: '', led1: '#25f4ee', led2: '#fe2c55', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#25f4ee' },
+                spotify: { btnStyle: 'default', mainColor: '', led1: '#1db954', led2: '#4ade80', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#1db954' },
+                youtube: { btnStyle: 'default', mainColor: '', led1: '#ff0033', led2: '#fb7185', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#ff0033' },
+                telegram: { btnStyle: 'default', mainColor: '', led1: '#29b6f6', led2: '#38bdf8', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#38bdf8' },
+                whatsapp: { btnStyle: 'default', mainColor: '', led1: '#25d366', led2: '#34d399', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#25d366' },
+                x: { btnStyle: 'default', mainColor: '', led1: '#e2e8f0', led2: '#94a3b8', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#e2e8f0' },
+                facebook: { btnStyle: 'default', mainColor: '', led1: '#1877f2', led2: '#60a5fa', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#60a5fa' },
+                github: { btnStyle: 'default', mainColor: '', led1: '#c084fc', led2: '#e879f9', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#c084fc' },
+                custom: { btnStyle: 'default', mainColor: '', led1: '#fbbf24', led2: '#38bdf8', logoShape: 'rounded', logoColor: '', logoLighting: 'glow', logoLedColor: '#fbbf24' }
+            };
+        }
+
+        const DEFAULT_SETTINGS = {
+            name: '974',
+            bio: "𝓛𝓲𝓯𝓮 𝓲𝓼 𝓫𝓮𝓽𝓽𝓮𝓻 𝔀𝓱𝓮𝓷 𝓷𝓸𝓫𝓸𝓭𝔂 𝓴𝓷𝓸𝔀𝓼 𝔀𝓱𝓪𝓽 𝔂𝓸𝓾'𝓻𝓮 𝓭𝓸𝓲𝓷𝓰",
+            avatarDataUrl: '',
+            insta: 'ceeeciill',
+            snap: 'Yons_abdulsalam',
+            tiktok: 'y..a.kh',
+            bgTheme: 'stars',
+            onlineMode: 'auto',
+            offStart: 23,
+            offEnd: 7,
+            cardLighting: 'default',
+            btnLighting: 'default',
+            instaColor: '',
+            snapColor: '',
+            tiktokColor: '',
+            avatarLightMode: 'orbit',
+            avatarRingSpeed: '6s',
+            avatarRingA: '#ffffff',
+            avatarRingB: '#090d16',
+            avatarGlowColor: '#ffffff',
+            colorVibration: 'none',
+            songEnabled: false,
+            songName: '',
+            cardShape: 'default',
+            glowIntensity: 'normal',
+            ledSpeed: 'normal',
+            avatarMotion: 'pulse',
+            formTitle: 'Write a Message',
+            starCount: 95,
+            showForm: true,
+            showFooter: true,
+            appAppearances: createDefaultAppAppearances(),
+            extraApps: {
+                spotify: { enabled: false, url: '' },
+                youtube: { enabled: false, url: '' },
+                telegram: { enabled: false, url: '' },
+                whatsapp: { enabled: false, url: '' },
+                x: { enabled: false, url: '' },
+                facebook: { enabled: false, url: '' },
+                github: { enabled: false, url: '' },
+                custom: { enabled: false, label: 'My Link', url: '' }
+            }
+        };
+
+        let pendingAvatarDataUrl = '';
+        let pendingSongBlob = null;
+        let pendingSongName = '';
+        let currentSongUrl = null;
+        let draftAppAppearances = createDefaultAppAppearances();
+        let activeAppKey = 'insta';
+        const bgAudio = new Audio();
+        bgAudio.loop = true;
+
+        function getMergedAppAppearances(cfg) {
+            const base = createDefaultAppAppearances();
+            const saved = (cfg && cfg.appAppearances) || {};
+            APP_KEYS.forEach((k) => {
+                base[k] = { ...base[k], ...(saved[k] || {}) };
+            });
+            return base;
+        }
+
+        function applyAppearanceToButtonElements(wrapEl, btnEl, logoBoxEl, logoIconEl, appCfg, legacyColorOverride = '') {
+            if (!appCfg) return;
+
+            if (wrapEl) {
+                if (appCfg.led1) wrapEl.style.setProperty('--led-color-1', appCfg.led1);
+                if (appCfg.led2) wrapEl.style.setProperty('--led-color-2', appCfg.led2);
+                wrapEl.classList.remove('logo-light-glow', 'logo-light-pulse', 'logo-light-off');
+                if (appCfg.logoLighting === 'pulse') wrapEl.classList.add('logo-light-pulse');
+                else if (appCfg.logoLighting === 'off') wrapEl.classList.add('logo-light-off');
+                else wrapEl.classList.add('logo-light-glow');
+                if (appCfg.logoLedColor) {
+                    wrapEl.style.setProperty('--logo-led-color', appCfg.logoLedColor);
+                }
+            }
+
+            if (btnEl) {
+                btnEl.classList.remove('app-style-glass', 'app-style-neon', 'app-style-minimal');
+                if (appCfg.btnStyle === 'glass') btnEl.classList.add('app-style-glass');
+                else if (appCfg.btnStyle === 'neon') btnEl.classList.add('app-style-neon');
+                else if (appCfg.btnStyle === 'minimal') btnEl.classList.add('app-style-minimal');
+
+                const effectiveColor = appCfg.mainColor || legacyColorOverride || '';
+                btnEl.style.background = effectiveColor || '';
+                if (appCfg.mainColor) {
+                    btnEl.style.setProperty('--app-accent', appCfg.mainColor);
+                }
+            }
+
+            if (logoBoxEl) {
+                logoBoxEl.classList.remove('logo-shape-rounded', 'logo-shape-circle', 'logo-shape-square');
+                if (appCfg.logoShape === 'circle') logoBoxEl.classList.add('logo-shape-circle');
+                else if (appCfg.logoShape === 'square') logoBoxEl.classList.add('logo-shape-square');
+                else logoBoxEl.classList.add('logo-shape-rounded');
+            }
+
+            if (logoIconEl) {
+                logoIconEl.style.color = appCfg.logoColor || '';
+            }
+        }
+
+        function saveSettingsToStorage(cfg) {
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg));
+            } catch (e) {
+                console.error("Failed to save settings:", e);
+            }
+        }
+
+        // IndexedDB helper for storing audio file from mobile gallery/files
+        function openAudioDB() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) return reject(new Error('IndexedDB unsupported'));
+                try {
+                    const req = indexedDB.open('BioAudioDB', 1);
+                    req.onupgradeneeded = () => {
+                        try {
+                            const db = req.result;
+                            if (!db.objectStoreNames.contains('songs')) {
+                                db.createObjectStore('songs');
+                            }
+                        } catch (err) {
+                            reject(err || new Error('Failed to upgrade BioAudioDB'));
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error || new Error('Failed to open BioAudioDB'));
+                    req.onblocked = () => reject(new Error('BioAudioDB blocked'));
+                } catch (err) {
+                    reject(err || new Error('IndexedDB exception'));
+                }
+            });
+        }
+
+        async function saveSongBlob(blob, fileName) {
+            try {
+                const db = await openAudioDB();
+                return await new Promise((resolve, reject) => {
+                    try {
+                        const tx = db.transaction('songs', 'readwrite');
+                        const store = tx.objectStore('songs');
+                        const putReq = store.put({ blob, name: fileName }, 'active_song');
+                        putReq.onerror = () => reject(putReq.error || new Error('Failed to save song'));
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error || new Error('Song transaction failed'));
+                        tx.onabort = () => reject(tx.error || new Error('Song transaction aborted'));
+                    } catch (err) {
+                        reject(err || new Error('Song store error'));
+                    }
+                });
+            } catch (e) {
+                console.warn('Could not save song blob:', e);
+            }
+        }
+
+        async function getSavedSongRecord() {
+            try {
+                const db = await openAudioDB();
+                return await new Promise((resolve) => {
+                    try {
+                        const tx = db.transaction('songs', 'readonly');
+                        const store = tx.objectStore('songs');
+                        const req = store.get('active_song');
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => resolve(null);
+                        tx.onabort = () => resolve(null);
+                    } catch (err) {
+                        resolve(null);
+                    }
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateOnlineStatusIndicator(cfg) {
+            const dot = document.getElementById('status-dot');
+            if (!dot) return;
+
+            let isOnline = true;
+            if (cfg.onlineMode === 'online') {
+                isOnline = true;
+            } else if (cfg.onlineMode === 'offline') {
+                isOnline = false;
+            } else {
+                const hour = new Date().getHours();
+                const start = Number(cfg.offStart);
+                const end = Number(cfg.offEnd);
+                if (start === end) {
+                    isOnline = true;
+                } else if (start < end) {
+                    isOnline = !(hour >= start && hour < end);
+                } else {
+                    isOnline = !(hour >= start || hour < end);
+                }
+            }
+
+            dot.className = isOnline
+                ? "absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-slate-900 rounded-full transition-all duration-500 z-10 cursor-pointer"
+                : "absolute bottom-1 right-1 w-4 h-4 bg-rose-500 border-2 border-slate-900 rounded-full transition-all duration-500 z-10 cursor-pointer";
+            dot.title = isOnline ? "Online" : "Offline";
+        }
+
+        async function syncBackgroundAudio(cfg) {
+            const pill = document.getElementById('floating-audio-btn');
+            const icon = document.getElementById('floating-audio-icon');
+            const label = document.getElementById('floating-audio-label');
+
+            if (!cfg.songEnabled) {
+                try {
+                    bgAudio.pause();
+                } catch (e) {}
+                if (pill) pill.classList.remove('visible');
+                return;
+            }
+
+            const record = await getSavedSongRecord();
+            if (!record || !record.blob) {
+                try {
+                    bgAudio.pause();
+                } catch (e) {}
+                if (pill) pill.classList.remove('visible');
+                return;
+            }
+
+            if (currentSongUrl) {
+                try {
+                    URL.revokeObjectURL(currentSongUrl);
+                } catch (e) {}
+                currentSongUrl = null;
+            }
+
+            try {
+                currentSongUrl = URL.createObjectURL(record.blob);
+                bgAudio.src = currentSongUrl;
+            } catch (e) {
+                if (pill) pill.classList.remove('visible');
+                return;
+            }
+
+            if (pill) {
+                pill.classList.add('visible');
+                if (label) label.innerText = record.name || cfg.songName || 'ستران';
+            }
+
+            try {
+                const playPromise = bgAudio.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    await playPromise;
+                }
+                if (icon) icon.className = "fa-solid fa-volume-high text-emerald-400";
+            } catch (e) {
+                if (icon) icon.className = "fa-solid fa-play text-amber-400";
+            }
+        }
+
+        function applySettingsToPage(cfg) {
+            const nameEl = document.getElementById('profile-name');
+            const bioEl = document.getElementById('profile-bio');
+            const imgEl = document.getElementById('profile-img');
+            const previewEl = document.getElementById('settings-avatar-preview');
+            const starfieldEl = document.getElementById('starfield');
+            const formTitleEl = document.getElementById('form-section-title');
+            const formEl = document.getElementById('message-form');
+            const footerEl = document.querySelector('footer');
+
+            const instaUserEl = document.getElementById('insta-username');
+            const instaLinkEl = document.getElementById('insta-link');
+            const snapUserEl = document.getElementById('snap-username');
+            const snapLinkEl = document.getElementById('snap-link');
+            const tiktokUserEl = document.getElementById('tiktok-username');
+            const tiktokLinkEl = document.getElementById('tiktok-link');
+
+            const instaBtnEl = document.querySelector('.insta-btn');
+            const snapBtnEl = document.querySelector('.snap-btn-yellow');
+            const tiktokBtnEl = document.querySelector('.tiktok-btn');
+
+            if (nameEl) nameEl.innerText = cfg.name || '974';
+            if (bioEl) bioEl.innerText = cfg.bio || '';
+            if (formTitleEl) formTitleEl.innerText = cfg.formTitle || 'Write a Message';
+
+            if (formEl) {
+                const dividerParent = formTitleEl ? formTitleEl.parentElement : null;
+                const shouldShowForm = cfg.showForm !== false;
+                formEl.style.display = shouldShowForm ? '' : 'none';
+                if (dividerParent) dividerParent.style.display = shouldShowForm ? '' : 'none';
+            }
+
+            if (footerEl) {
+                footerEl.style.display = cfg.showFooter !== false ? '' : 'none';
+            }
+
+            const cleanAvatar = cfg.avatarDataUrl || 'https://i.ibb.co/4wvTY2wb/image.jpg';
+            if (imgEl) imgEl.src = cleanAvatar;
+            if (previewEl) previewEl.src = cleanAvatar;
+
+            const cleanInsta = (cfg.insta || 'ceeeciill').replace(/^@+/, '');
+            const cleanSnap = (cfg.snap || 'Yons_abdulsalam').replace(/^@+/, '');
+            const cleanTiktok = (cfg.tiktok || 'y..a.kh').replace(/^@+/, '');
+
+            if (instaUserEl) instaUserEl.innerText = `@${cleanInsta}`;
+            if (instaLinkEl) instaLinkEl.href = `https://instagram.com/${cleanInsta}`;
+
+            if (snapUserEl) snapUserEl.innerText = `@${cleanSnap}`;
+            if (snapLinkEl) snapLinkEl.href = `https://www.snapchat.com/add/${cleanSnap}`;
+
+            if (tiktokUserEl) tiktokUserEl.innerText = `@${cleanTiktok}`;
+            if (tiktokLinkEl) tiktokLinkEl.href = `https://www.tiktok.com/@${cleanTiktok}`;
+
+            const appAppearances = getMergedAppAppearances(cfg);
+
+            // Render extra apps & custom link in main social stack
+            renderExtraSocialApps(cfg.extraApps, appAppearances);
+
+            // Reset classes on body before applying selected theme, lighting, and studio options
+            document.body.classList.remove(
+                'theme-light', 'theme-ocean', 'theme-galaxy', 'theme-sunset', 'theme-emerald',
+                'lighting-rgb', 'lighting-gold', 'lighting-cyan', 'lighting-off',
+                'btn-led-off', 'btn-led-rgb', 'btn-led-gold',
+                'card-sharp', 'card-pill',
+                'glow-low', 'glow-high',
+                'led-slow', 'led-fast',
+                'avatar-spin', 'avatar-static',
+                'avatar-light-off', 'avatar-light-pulse', 'avatar-light-spin'
+            );
+            for (let i = 1; i <= 100; i++) {
+                document.body.classList.remove(`theme-bg-${i}`);
+            }
+            for (let v = 1; v <= 20; v++) {
+                document.body.classList.remove(`color-vib-${v}`);
+            }
+
+            const targetStarCount = Math.max(0, Math.min(220, Number(cfg.starCount ?? 95)));
+            createStarfield(targetStarCount);
+
+            if (cfg.bgTheme === 'light') {
+                document.body.classList.add('theme-light');
+                if (starfieldEl) starfieldEl.style.display = 'none';
+            } else {
+                if (starfieldEl) starfieldEl.style.display = targetStarCount > 0 ? '' : 'none';
+                if (cfg.bgTheme && cfg.bgTheme.startsWith('bg-')) {
+                    const bgNum = cfg.bgTheme.replace('bg-', '');
+                    document.body.classList.add(`theme-bg-${bgNum}`);
+                } else if (cfg.bgTheme && cfg.bgTheme !== 'stars') {
+                    document.body.classList.add(`theme-${cfg.bgTheme}`);
+                }
+            }
+
+            const orbitRingEl = document.querySelector('.bw-orbit-ring');
+            if (orbitRingEl) {
+                orbitRingEl.style.setProperty('--avatar-ring-a', cfg.avatarRingA || '#ffffff');
+                orbitRingEl.style.setProperty('--avatar-ring-b', cfg.avatarRingB || '#090d16');
+                orbitRingEl.style.setProperty('--avatar-glow-color', cfg.avatarGlowColor || '#ffffff');
+                orbitRingEl.style.setProperty('--avatar-ring-speed', cfg.avatarRingSpeed || '6s');
+            }
+            if (cfg.avatarLightMode === 'off') document.body.classList.add('avatar-light-off');
+            else if (cfg.avatarLightMode === 'pulse') document.body.classList.add('avatar-light-pulse');
+            else if (cfg.avatarLightMode === 'spin') document.body.classList.add('avatar-light-spin');
+
+            if (cfg.colorVibration && cfg.colorVibration.startsWith('vib-')) {
+                document.body.classList.add(`color-${cfg.colorVibration}`);
+            }
+
+            if (cfg.cardLighting && cfg.cardLighting !== 'default') {
+                document.body.classList.add(`lighting-${cfg.cardLighting}`);
+            }
+
+            if (cfg.btnLighting && cfg.btnLighting !== 'default') {
+                document.body.classList.add(`btn-led-${cfg.btnLighting}`);
+            }
+
+            if (cfg.cardShape === 'sharp') document.body.classList.add('card-sharp');
+            else if (cfg.cardShape === 'pill') document.body.classList.add('card-pill');
+
+            if (cfg.glowIntensity === 'low') document.body.classList.add('glow-low');
+            else if (cfg.glowIntensity === 'high') document.body.classList.add('glow-high');
+
+            if (cfg.ledSpeed === 'slow') document.body.classList.add('led-slow');
+            else if (cfg.ledSpeed === 'fast') document.body.classList.add('led-fast');
+
+            if (cfg.avatarMotion === 'spin') document.body.classList.add('avatar-spin');
+            else if (cfg.avatarMotion === 'static') document.body.classList.add('avatar-static');
+
+            if (instaBtnEl) instaBtnEl.style.background = cfg.instaColor ? cfg.instaColor : '';
+            if (snapBtnEl) {
+                snapBtnEl.style.background = cfg.snapColor ? cfg.snapColor : '';
+                snapBtnEl.style.color = cfg.snapColor ? '#ffffff' : '';
+            }
+            if (tiktokBtnEl) tiktokBtnEl.style.background = cfg.tiktokColor ? cfg.tiktokColor : '';
+
+            applyAppearanceToButtonElements(
+                document.getElementById('insta-led-wrap'),
+                instaBtnEl,
+                document.getElementById('insta-logo-box'),
+                document.getElementById('insta-logo-icon'),
+                appAppearances.insta,
+                cfg.instaColor
+            );
+            applyAppearanceToButtonElements(
+                document.getElementById('snap-led-wrap'),
+                snapBtnEl,
+                document.getElementById('snap-logo-box'),
+                document.getElementById('snap-logo-icon'),
+                appAppearances.snap,
+                cfg.snapColor
+            );
+            applyAppearanceToButtonElements(
+                document.getElementById('tiktok-led-wrap'),
+                tiktokBtnEl,
+                document.getElementById('tiktok-logo-box'),
+                document.getElementById('tiktok-logo-icon'),
+                appAppearances.tiktok,
+                cfg.tiktokColor
+            );
+
+            updateOnlineStatusIndicator(cfg);
+            syncBackgroundAudio(cfg);
+        }
+
+        function syncPerAppFormFields(appKey) {
+            const entry = draftAppAppearances[appKey] || createDefaultAppAppearances()[appKey];
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            };
+            setVal('set-app-btn-style', entry.btnStyle || 'default');
+            setVal('set-app-main-color', entry.mainColor || '#1e293b');
+            setVal('set-app-led-1', entry.led1 || '#ffffff');
+            setVal('set-app-led-2', entry.led2 || '#38bdf8');
+            setVal('set-logo-shape', entry.logoShape || 'rounded');
+            setVal('set-logo-color', entry.logoColor || '#ffffff');
+            setVal('set-logo-lighting', entry.logoLighting || 'glow');
+            setVal('set-logo-led-color', entry.logoLedColor || '#ffffff');
+        }
+
+        function capturePerAppFormFields(appKey) {
+            const current = draftAppAppearances[appKey] || createDefaultAppAppearances()[appKey];
+            const getVal = (id, fallback) => {
+                const el = document.getElementById(id);
+                return el ? el.value : fallback;
+            };
+            draftAppAppearances[appKey] = {
+                ...current,
+                btnStyle: getVal('set-app-btn-style', current.btnStyle || 'default'),
+                mainColor: getVal('set-app-main-color', current.mainColor || ''),
+                led1: getVal('set-app-led-1', current.led1 || '#ffffff'),
+                led2: getVal('set-app-led-2', current.led2 || '#38bdf8'),
+                logoShape: getVal('set-logo-shape', current.logoShape || 'rounded'),
+                logoColor: getVal('set-logo-color', current.logoColor || ''),
+                logoLighting: getVal('set-logo-lighting', current.logoLighting || 'glow'),
+                logoLedColor: getVal('set-logo-led-color', current.logoLedColor || '#ffffff')
+            };
+        }
+
+        function populateSettingsModal(cfg) {
+            pendingAvatarDataUrl = '';
+            pendingSongBlob = null;
+            pendingSongName = cfg.songName || '';
+            draftAppAppearances = getMergedAppAppearances(cfg);
+            activeAppKey = document.getElementById('set-target-app')?.value || 'insta';
+
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            };
+            const setChk = (id, checked) => {
+                const el = document.getElementById(id);
+                if (el) el.checked = Boolean(checked);
+            };
+
+            setVal('set-name', cfg.name || '');
+            setVal('set-bio', cfg.bio || '');
+            setVal('set-insta', cfg.insta || '');
+            setVal('set-snap', cfg.snap || '');
+            setVal('set-tiktok', cfg.tiktok || '');
+            setVal('set-bg-theme', cfg.bgTheme || 'stars');
+            setVal('set-online-mode', cfg.onlineMode || 'auto');
+            setVal('set-off-start', cfg.offStart ?? 23);
+            setVal('set-off-end', cfg.offEnd ?? 7);
+            setVal('set-card-lighting', cfg.cardLighting || 'default');
+            setVal('set-btn-lighting', cfg.btnLighting || 'default');
+            setVal('set-insta-color', cfg.instaColor || '#ee2a7b');
+            setVal('set-snap-color', cfg.snapColor || '#fffc00');
+            setVal('set-tiktok-color', cfg.tiktokColor || '#0d1017');
+            setVal('set-avatar-light-mode', cfg.avatarLightMode || 'orbit');
+            setVal('set-avatar-ring-speed', cfg.avatarRingSpeed || '6s');
+            setVal('set-avatar-ring-a', cfg.avatarRingA || '#ffffff');
+            setVal('set-avatar-ring-b', cfg.avatarRingB || '#090d16');
+            setVal('set-avatar-glow-color', cfg.avatarGlowColor || '#ffffff');
+            setVal('set-color-vibration', cfg.colorVibration || 'none');
+            setChk('set-song-enabled', cfg.songEnabled);
+
+            setVal('set-card-shape', cfg.cardShape || 'default');
+            setVal('set-glow-intensity', cfg.glowIntensity || 'normal');
+            setVal('set-led-speed', cfg.ledSpeed || 'normal');
+            setVal('set-avatar-motion', cfg.avatarMotion || 'pulse');
+            setVal('set-form-title', cfg.formTitle || 'Write a Message');
+            setVal('set-star-count', cfg.starCount ?? 95);
+            setChk('set-show-form', cfg.showForm !== false);
+            setChk('set-show-footer', cfg.showFooter !== false);
+            setVal('set-target-app', activeAppKey);
+            syncPerAppFormFields(activeAppKey);
+
+            const apps = {
+                ...DEFAULT_SETTINGS.extraApps,
+                ...(cfg.extraApps || {}),
+                custom: {
+                    ...DEFAULT_SETTINGS.extraApps.custom,
+                    ...((cfg.extraApps && cfg.extraApps.custom) || {})
+                }
+            };
+            ['spotify', 'youtube', 'telegram', 'whatsapp', 'x', 'facebook', 'github'].forEach((key) => {
+                const entry = apps[key] || { enabled: false, url: '' };
+                setChk(`set-app-${key}`, entry.enabled);
+                setVal(`set-url-${key}`, entry.url || '');
+            });
+            setChk('set-app-custom', apps.custom.enabled);
+            setVal('set-custom-label', apps.custom.label || '');
+            setVal('set-custom-url', apps.custom.url || '');
+
+            const songStatus = document.getElementById('song-status-text');
+            if (songStatus) {
+                songStatus.innerText = cfg.songName
+                    ? `سترانا هەڵبژارتی: ${cfg.songName}`
+                    : 'هیچ سترانەک نەهاتیە هەلبژارتن';
+            }
+        }
+
+        function openPasscodeModal() {
+            const modal = document.getElementById('passcode-modal');
+            const input = document.getElementById('passcode-input');
+            const errorEl = document.getElementById('passcode-error');
+            if (errorEl) errorEl.classList.add('hidden');
+            if (input) {
+                input.value = '';
+                setTimeout(() => input.focus(), 50);
+            }
+            if (modal) modal.classList.add('active');
+        }
+
+        function closePasscodeModal() {
+            const modal = document.getElementById('passcode-modal');
+            if (modal) modal.classList.remove('active');
+        }
+
+        function openSettingsModal() {
+            const cfg = loadSettings();
+            populateSettingsModal(cfg);
+            const modal = document.getElementById('settings-modal');
+            if (modal) modal.classList.add('active');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            if (modal) modal.classList.remove('active');
+        }
+
+        // 5 consecutive clicks on the online status dot to open passcode prompt for "Y"
+        function setupOnlineDotSecretTrigger() {
+            const dot = document.getElementById('status-dot');
+            if (!dot) return;
+
+            let clickCount = 0;
+            let lastClickTime = 0;
+            const maxGapMs = 900;
+
+            dot.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const now = Date.now();
+                if (now - lastClickTime <= maxGapMs) {
+                    clickCount += 1;
+                } else {
+                    clickCount = 1;
+                }
+                lastClickTime = now;
+
+                if (clickCount >= 5) {
+                    clickCount = 0;
+                    openPasscodeModal();
+                }
+            });
+        }
+
+        function setupSettingsControls() {
+            const closePasscodeBtn = document.getElementById('close-passcode-btn');
+            const verifyPasscodeBtn = document.getElementById('verify-passcode-btn');
+            const passcodeInput = document.getElementById('passcode-input');
+            const passcodeError = document.getElementById('passcode-error');
+
+            const closeSettingsBtn = document.getElementById('close-settings-btn');
+            const avatarFileInput = document.getElementById('avatar-file-input');
+            const songFileInput = document.getElementById('song-file-input');
+            const targetAppSelect = document.getElementById('set-target-app');
+            const saveSettingsBtn = document.getElementById('save-settings-btn');
+            const resetInitialBtn = document.getElementById('reset-initial-btn');
+            const resetSettingsBtn = document.getElementById('reset-settings-btn');
+            const floatingAudioBtn = document.getElementById('floating-audio-btn');
+
+            if (targetAppSelect) {
+                targetAppSelect.addEventListener('change', () => {
+                    capturePerAppFormFields(activeAppKey);
+                    activeAppKey = targetAppSelect.value;
+                    syncPerAppFormFields(activeAppKey);
+                });
+            }
+
+            ['set-app-btn-style', 'set-app-main-color', 'set-app-led-1', 'set-app-led-2', 'set-logo-shape', 'set-logo-color', 'set-logo-lighting', 'set-logo-led-color'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('change', () => {
+                    capturePerAppFormFields(activeAppKey);
+                });
+            });
+
+            function checkPasscode() {
+                const val = (passcodeInput?.value || '').trim();
+                if (val === 'Y') {
+                    closePasscodeModal();
+                    openSettingsModal();
+                } else if (passcodeError) {
+                    passcodeError.classList.remove('hidden');
+                }
+            }
+
+            if (closePasscodeBtn) closePasscodeBtn.addEventListener('click', closePasscodeModal);
+            if (verifyPasscodeBtn) verifyPasscodeBtn.addEventListener('click', checkPasscode);
+            if (passcodeInput) {
+                passcodeInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') checkPasscode();
+                });
+            }
+
+            if (closeSettingsBtn) closeSettingsBtn.addEventListener('click', closeSettingsModal);
+
+            if (avatarFileInput) {
+                avatarFileInput.addEventListener('change', (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        pendingAvatarDataUrl = String(reader.result || '');
+                        const preview = document.getElementById('settings-avatar-preview');
+                        if (preview && pendingAvatarDataUrl) preview.src = pendingAvatarDataUrl;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            if (songFileInput) {
+                songFileInput.addEventListener('change', (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    pendingSongBlob = file;
+                    pendingSongName = file.name;
+                    const songStatus = document.getElementById('song-status-text');
+                    if (songStatus) songStatus.innerText = `سترانا هەڵبژارتی: ${file.name}`;
+                });
+            }
+
+            if (saveSettingsBtn) {
+                saveSettingsBtn.addEventListener('click', async () => {
+                    try {
+                        capturePerAppFormFields(activeAppKey);
+                        const current = loadSettings();
+                        if (pendingSongBlob) {
+                            await saveSongBlob(pendingSongBlob, pendingSongName);
+                        }
+
+                        const updated = {
+                            ...current,
+                            name: document.getElementById('set-name').value.trim() || '974',
+                            bio: document.getElementById('set-bio').value,
+                            avatarDataUrl: pendingAvatarDataUrl || current.avatarDataUrl,
+                            insta: document.getElementById('set-insta').value.trim() || 'ceeeciill',
+                            snap: document.getElementById('set-snap').value.trim() || 'Yons_abdulsalam',
+                            tiktok: document.getElementById('set-tiktok').value.trim() || 'y..a.kh',
+                            bgTheme: document.getElementById('set-bg-theme').value,
+                            onlineMode: document.getElementById('set-online-mode').value,
+                            offStart: Number(document.getElementById('set-off-start').value ?? 23),
+                            offEnd: Number(document.getElementById('set-off-end').value ?? 7),
+                            cardLighting: document.getElementById('set-card-lighting').value,
+                            btnLighting: document.getElementById('set-btn-lighting').value,
+                            instaColor: document.getElementById('set-insta-color').value,
+                            snapColor: document.getElementById('set-snap-color').value,
+                            tiktokColor: document.getElementById('set-tiktok-color').value,
+                            avatarLightMode: document.getElementById('set-avatar-light-mode').value,
+                            avatarRingSpeed: document.getElementById('set-avatar-ring-speed').value,
+                            avatarRingA: document.getElementById('set-avatar-ring-a').value,
+                            avatarRingB: document.getElementById('set-avatar-ring-b').value,
+                            avatarGlowColor: document.getElementById('set-avatar-glow-color').value,
+                            colorVibration: document.getElementById('set-color-vibration').value,
+                            appAppearances: { ...draftAppAppearances },
+                            songEnabled: document.getElementById('set-song-enabled').checked,
+                            songName: pendingSongName || current.songName,
+                            cardShape: document.getElementById('set-card-shape').value,
+                            glowIntensity: document.getElementById('set-glow-intensity').value,
+                            ledSpeed: document.getElementById('set-led-speed').value,
+                            avatarMotion: document.getElementById('set-avatar-motion').value,
+                            formTitle: document.getElementById('set-form-title').value.trim() || 'Write a Message',
+                            starCount: Number(document.getElementById('set-star-count').value ?? 95),
+                            showForm: document.getElementById('set-show-form').checked,
+                            showFooter: document.getElementById('set-show-footer').checked,
+                            extraApps: {
+                                spotify: {
+                                    enabled: document.getElementById('set-app-spotify').checked,
+                                    url: document.getElementById('set-url-spotify').value.trim()
+                                },
+                                youtube: {
+                                    enabled: document.getElementById('set-app-youtube').checked,
+                                    url: document.getElementById('set-url-youtube').value.trim()
+                                },
+                                telegram: {
+                                    enabled: document.getElementById('set-app-telegram').checked,
+                                    url: document.getElementById('set-url-telegram').value.trim()
+                                },
+                                whatsapp: {
+                                    enabled: document.getElementById('set-app-whatsapp').checked,
+                                    url: document.getElementById('set-url-whatsapp').value.trim()
+                                },
+                                x: {
+                                    enabled: document.getElementById('set-app-x').checked,
+                                    url: document.getElementById('set-url-x').value.trim()
+                                },
+                                facebook: {
+                                    enabled: document.getElementById('set-app-facebook').checked,
+                                    url: document.getElementById('set-url-facebook').value.trim()
+                                },
+                                github: {
+                                    enabled: document.getElementById('set-app-github').checked,
+                                    url: document.getElementById('set-url-github').value.trim()
+                                },
+                                custom: {
+                                    enabled: document.getElementById('set-app-custom').checked,
+                                    label: document.getElementById('set-custom-label').value.trim(),
+                                    url: document.getElementById('set-custom-url').value.trim()
+                                }
+                            }
+                        };
+
+                        saveSettingsToStorage(updated);
+                        await applySettingsToPage(updated);
+                        closeSettingsModal();
+                    } catch (err) {
+                        console.error('Error saving settings:', err);
+                    }
+                });
+            }
+
+            if (resetInitialBtn) {
+                resetInitialBtn.addEventListener('click', async () => {
+                    try {
+                        localStorage.removeItem(SETTINGS_KEY);
+                        pendingAvatarDataUrl = '';
+                        pendingSongBlob = null;
+                        pendingSongName = '';
+                        await applySettingsToPage(DEFAULT_SETTINGS);
+                        populateSettingsModal(DEFAULT_SETTINGS);
+                    } catch (err) {
+                        console.error('Error resetting to initial state:', err);
+                    }
+                });
+            }
+
+            if (resetSettingsBtn) {
+                resetSettingsBtn.addEventListener('click', async () => {
+                    try {
+                        localStorage.removeItem(SETTINGS_KEY);
+                        pendingAvatarDataUrl = '';
+                        pendingSongBlob = null;
+                        pendingSongName = '';
+                        await applySettingsToPage(DEFAULT_SETTINGS);
+                        populateSettingsModal(DEFAULT_SETTINGS);
+                    } catch (err) {
+                        console.error('Error resetting settings:', err);
+                    }
+                });
+            }
+
+            if (floatingAudioBtn) {
+                floatingAudioBtn.addEventListener('click', async () => {
+                    const icon = document.getElementById('floating-audio-icon');
+                    try {
+                        if (bgAudio.paused) {
+                            const playPromise = bgAudio.play();
+                            if (playPromise && typeof playPromise.then === 'function') {
+                                await playPromise;
+                            }
+                            if (icon) icon.className = "fa-solid fa-volume-high text-emerald-400";
+                        } else {
+                            bgAudio.pause();
+                            if (icon) icon.className = "fa-solid fa-volume-xmark text-rose-400";
+                        }
+                    } catch (e) {
+                        if (icon) icon.className = "fa-solid fa-play text-amber-400";
+                    }
+                });
+            }
+        }
+
+        // Prevent unhandled promise rejections or null rejection values from bubbling up
+        window.addEventListener('unhandledrejection', (event) => {
+            event.preventDefault();
+            console.warn('Handled rejected promise:', event.reason);
+        });
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem(SETTINGS_KEY);
+                if (!raw) return { ...DEFAULT_SETTINGS };
+                const parsed = JSON.parse(raw);
+                return {
+                    ...DEFAULT_SETTINGS,
+                    ...parsed,
+                    extraApps: {
+                        ...DEFAULT_SETTINGS.extraApps,
+                        ...(parsed.extraApps || {}),
+                        custom: {
+                            ...DEFAULT_SETTINGS.extraApps.custom,
+                            ...((parsed.extraApps && parsed.extraApps.custom) || {})
+                        }
+                    }
+                };
+            } catch (e) {
+                console.warn('Failed to parse settings:', e);
+                return { ...DEFAULT_SETTINGS };
+            }
+        }
+
+        function normalizeSocialHref(appKey, rawValue) {
+            const val = (rawValue || '').trim();
+            if (!val) return '';
+            if (/^https?:\/\//i.test(val)) return val;
+
+            const cleaned = val.replace(/^@+/, '');
+            switch (appKey) {
+                case 'telegram':
+                    return `https://t.me/${cleaned}`;
+                case 'whatsapp': {
+                    const digits = val.replace(/[^\d]/g, '');
+                    return digits ? `https://wa.me/${digits}` : '';
+                }
+                case 'x':
+                    return `https://x.com/${cleaned}`;
+                case 'github':
+                    return `https://github.com/${cleaned}`;
+                case 'spotify':
+                case 'youtube':
+                case 'facebook':
+                case 'custom':
+                default:
+                    return `https://${val}`;
+            }
+        }
+
+        function renderExtraSocialApps(extraApps, appAppearances = createDefaultAppAppearances()) {
+            const container = document.getElementById('extra-socials-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const apps = {
+                ...DEFAULT_SETTINGS.extraApps,
+                ...(extraApps || {}),
+                custom: {
+                    ...DEFAULT_SETTINGS.extraApps.custom,
+                    ...((extraApps && extraApps.custom) || {})
+                }
+            };
+
+            const catalog = [
+                { key: 'spotify', name: 'Spotify', icon: 'fa-brands fa-spotify', wrapClass: 'spotify-led-wrap' },
+                { key: 'youtube', name: 'YouTube', icon: 'fa-brands fa-youtube', wrapClass: 'youtube-led-wrap' },
+                { key: 'telegram', name: 'Telegram', icon: 'fa-brands fa-telegram', wrapClass: 'telegram-led-wrap' },
+                { key: 'whatsapp', name: 'WhatsApp', icon: 'fa-brands fa-whatsapp', wrapClass: 'whatsapp-led-wrap' },
+                { key: 'x', name: 'X', icon: 'fa-brands fa-x-twitter', wrapClass: 'x-led-wrap' },
+                { key: 'facebook', name: 'Facebook', icon: 'fa-brands fa-facebook', wrapClass: 'facebook-led-wrap' },
+                { key: 'github', name: 'GitHub', icon: 'fa-brands fa-github', wrapClass: 'github-led-wrap' }
+            ];
+
+            catalog.forEach((item) => {
+                const cfg = apps[item.key];
+                if (!cfg || !cfg.enabled) return;
+                const href = normalizeSocialHref(item.key, cfg.url);
+                if (!href) return;
+
+                const wrap = document.createElement('div');
+                wrap.className = `social-led-wrap ${item.wrapClass}`;
+                wrap.innerHTML = `
+                    <a href="${href}" target="_blank" rel="noopener noreferrer" class="extra-app-btn social-shine-btn w-full py-3.5 px-5 rounded-2xl flex items-center justify-between group font-semibold">
+                        <div class="flex items-center gap-3 relative z-10">
+                            <span class="app-logo-box logo-shape-rounded w-8 h-8 bg-white/10 flex items-center justify-center">
+                                <i class="${item.icon} text-lg group-hover:scale-110 transition-transform"></i>
+                            </span>
+                            <span class="text-sm tracking-wide">${item.name}</span>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-left text-xs opacity-85 relative z-10 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                    </a>
+                `;
+                applyAppearanceToButtonElements(
+                    wrap,
+                    wrap.querySelector('a'),
+                    wrap.querySelector('.app-logo-box'),
+                    wrap.querySelector('i.fa-brands, i.fa-solid.fa-link'),
+                    appAppearances[item.key]
+                );
+                container.appendChild(wrap);
+            });
+
+            if (apps.custom && apps.custom.enabled) {
+                const href = normalizeSocialHref('custom', apps.custom.url);
+                if (href) {
+                    const labelText = apps.custom.label || 'Custom Link';
+                    const wrap = document.createElement('div');
+                    wrap.className = 'social-led-wrap custom-link-led-wrap';
+                    wrap.innerHTML = `
+                        <a href="${href}" target="_blank" rel="noopener noreferrer" class="extra-app-btn social-shine-btn w-full py-3.5 px-5 rounded-2xl flex items-center justify-between group font-semibold">
+                            <div class="flex items-center gap-3 relative z-10">
+                                <span class="app-logo-box logo-shape-rounded w-8 h-8 bg-white/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-link text-base group-hover:scale-110 transition-transform"></i>
+                                </span>
+                                <span class="text-sm tracking-wide">${labelText}</span>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-left text-xs opacity-85 relative z-10 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                        </a>
+                    `;
+                    applyAppearanceToButtonElements(
+                        wrap,
+                        wrap.querySelector('a'),
+                        wrap.querySelector('.app-logo-box'),
+                        wrap.querySelector('.app-logo-box i'),
+                        appAppearances.custom
+                    );
+                    container.appendChild(wrap);
+                }
+            }
+        }
+
+        window.addEventListener('error', (event) => {
+            if (event && event.message === 'Script error.') {
+                event.preventDefault();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initHundredBackgrounds();
+            createStarfield(95);
+            checkMessageLimit();
+            setMessageType('anon');
+            setupOnlineDotSecretTrigger();
+            setupSettingsControls();
+            Promise.resolve(applySettingsToPage(loadSettings())).catch((e) => {
+                console.warn('Initial settings apply error:', e);
+            });
+            setInterval(() => {
+                checkMessageLimit();
+                updateOnlineStatusIndicator(loadSettings());
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
