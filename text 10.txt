@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="چاتا ڤەشارتی">
+    <meta name="application-name" content="چاتا ڤەشارتی">
+    <meta name="theme-color" content="#020617">
+    <title>چاتا ڤەشارتی</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Vazirmatn for Kurdish RTL) -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <!-- Three.js Library for 3D Environment -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Supabase JS Client for Real-time Cross-Device Chat & DB -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            user-select: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .msg-anim {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .lion-bounce {
+            animation: lionFloat 3s ease-in-out infinite;
+        }
+        @keyframes lionFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .wave-hand {
+            animation: lionWave 1.8s infinite ease-in-out;
+            transform-origin: bottom right;
+        }
+        @keyframes lionWave {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-20deg); }
+            75% { transform: rotate(15deg); }
+        }
+        .slide-in-right {
+            animation: slideRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideRight {
+            from { opacity: 0; transform: translateX(50px) scale(0.95); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        .room-card-3d {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .room-card-3d:hover {
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+        }
+        .glass-panel {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between antialiased selection:bg-emerald-500 selection:text-slate-950 overflow-x-hidden">
+
+    <!-- STEP 0: 3D MODERN WILDLIFE INTRO HUB -->
+    <div id="intro3DModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950">
+        <canvas id="intro3DCanvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-slate-950/60 pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-xl w-full mx-4 p-6 text-center msg-anim pointer-events-none mt-auto mb-10">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold mb-3 shadow-lg shadow-amber-500/10 backdrop-blur-md">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>جیهانا ئاژەڵێن 3D</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight mb-2 drop-shadow-2xl">
+                بخێرهاتی بۆ <span class="bg-gradient-to-r from-amber-400 via-orange-300 to-yellow-400 bg-clip-text text-transparent">چاتا ڤەشارتی</span>
+            </h1>
+
+            <p class="text-xs sm:text-sm text-slate-200 font-medium mb-6 leading-relaxed max-w-md mx-auto backdrop-blur-md bg-slate-900/60 p-3 rounded-2xl border border-slate-700/60 shadow-2xl">
+                ململانێ و ئەزموونا 3D د ناڤ دارستانێ دا! مووس یان دەستی ل سەر شاشێ ببە دا کامێرا ب زڤڕێت و ناڤچاڤێن ئاژەڵان ببینە.
+            </p>
+
+            <button type="button" onclick="startFrom3DIntro()" class="pointer-events-auto w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black rounded-2xl shadow-xl shadow-amber-500/30 transition-all transform hover:scale-105 active:scale-95 text-base flex items-center justify-center gap-3 mx-auto">
+                <span>تێچوون بۆ ناڤ جیهانێ</span>
+                <i class="fa-solid fa-arrow-left text-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Header Bar -->
+    <header class="bg-slate-900/80 glass-panel border-b border-slate-800/80 sticky top-0 z-30 px-4 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-emerald-500/20">
+                        <i class="fa-solid fa-user-ninja"></i>
+                    </div>
+                    <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-slate-900 rounded-full"></span>
+                </div>
+                <div>
+                    <h1 class="font-black text-base text-white flex items-center gap-2">
+                        <span>چاتا ڤەشارتی</span>
+                        <span class="bg-emerald-500/10 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/20">100% نادیار</span>
+                    </h1>
+                    <div class="flex items-center gap-2 text-xs text-slate-400 font-medium">
+                        <span id="onlineCount" class="text-emerald-400 font-bold">1</span> ئۆنلاین
+                        <span>•</span>
+                        <span>ژۆرا فەرمی: <strong id="currentRoomName" class="text-slate-200">نەهاتییە دیارکرن</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="openSettingsModal()" class="bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-500/30 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-gear text-amber-400"></i>
+                    <span>سێتینگ</span>
+                </button>
+                <button type="button" onclick="openContactModal()" class="bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-headset text-emerald-400"></i>
+                    <span>پەیوەندیێ بمە بکە</span>
+                </button>
+                <button type="button" onclick="toggleSoundEffects()" id="soundToggleBtn" title="دەنگێ چاتێ" class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold p-2.5 rounded-xl transition flex items-center justify-center">
+                    <i id="soundToggleIcon" class="fa-solid fa-volume-high text-emerald-400"></i>
+                </button>
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-xs font-semibold">
+                    <span id="userGenderBadge" class="px-1.5 py-0.5 rounded text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/40">کوڕ ♂</span>
+                    <span id="identityName" class="text-slate-200">مێڤانێ ڤەشارتی</span>
+                </div>
+                <button type="button" onclick="handleMainHeaderAction()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket text-red-400"></i>
+                    <span id="mainActionText">دەرکەفتن و زڤرین بۆ دەستپێکێ</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- STEP 1: LION CARTOON WELCOME MODAL -->
+    <div id="lionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 glass-panel">
+        <div class="bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-slate-950/95 glass-panel border border-slate-700/60 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden slide-in-right">
+            <div class="absolute -top-20 -right-20 w-56 h-56 bg-amber-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-20 -left-20 w-56 h-56 bg-emerald-500/10 rounded-full blur-3xl"></div>
+
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10 text-right">
+                <div class="relative flex-shrink-0 flex flex-col items-center">
+                    <div class="w-28 h-32 relative flex items-center justify-center">
+                        <svg class="w-28 h-32 drop-shadow-2xl lion-bounce" viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="28" cy="25" r="9" fill="#D97706" />
+                            <circle cx="28" cy="25" r="5" fill="#FEF08A" />
+                            <circle cx="72" cy="25" r="9" fill="#D97706" />
+                            <circle cx="72" cy="25" r="5" fill="#FEF08A" />
+                            <path d="M50 8 C25 8 12 25 12 50 C12 75 25 90 50 90 C75 90 88 75 88 50 C88 25 75 8 50 8 Z" fill="#B45309"/>
+                            <ellipse cx="50" cy="50" rx="30" ry="28" fill="#F59E0B" />
+                            <ellipse cx="50" cy="58" rx="14" ry="10" fill="#FEF08A" />
+                            <path d="M44 52 L56 52 L50 60 Z" fill="#451A03" />
+                            <circle cx="38" cy="45" r="4" fill="#0F172A" />
+                            <circle cx="37" cy="43.5" r="1.5" fill="#FFFFFF" />
+                            <circle cx="62" cy="45" r="4" fill="#0F172A" />
+                            <circle cx="61" cy="43.5" r="1.5" fill="#FFFFFF" />
+                            <path d="M38 20 L42 27 L50 16 L58 27 L62 20 L65 30 L35 30 Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5"/>
+                            <path d="M30 85 C30 72 70 72 70 85 L75 115 C75 118 68 120 50 120 C32 120 25 118 25 115 Z" fill="#D97706" />
+                            <path d="M42 85 C42 80 58 80 58 85 L60 105 C60 108 50 110 50 110 C50 110 40 108 40 105 Z" fill="#FEF08A" />
+                            <path d="M25 88 C18 95 18 105 25 108" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>
+                            <g class="wave-hand" style="transform-origin: 70px 88px;">
+                                <path d="M70 88 C82 80 88 65 92 55" stroke="#D97706" stroke-width="7" stroke-linecap="round"/>
+                                <circle cx="92" cy="53" r="6" fill="#F59E0B" />
+                                <text x="88" y="48" font-size="14" fill="#FACC15">👋</text>
+                            </g>
+                        </svg>
+                    </div>
+                    <span class="mt-2 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-[11px] px-3 py-1 rounded-full border border-amber-300 shadow-md">
+                        شێرێ پارێزەر 🦁
+                    </span>
+                </div>
+
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1 justify-center sm:justify-start">
+                        <span class="text-amber-400 font-extrabold text-xs tracking-wider uppercase">ئاگەهداری یا ڕەسمی</span>
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-black text-white mb-3 text-center sm:text-right">بەخێربهێی بۆ چاتا ڤەشارتی! 👋</h3>
+
+                    <div class="space-y-2.5 mb-6 text-xs text-slate-300 leading-relaxed bg-slate-950/60 p-4 rounded-2xl border border-slate-800">
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-[11px] flex-shrink-0 mt-0.5">١</span>
+                            <span>ناڤ و ژمارەیا تە ب تەمامی ڤەشارتی یە د ناڤ ئەپێ دا.</span>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-[11px] flex-shrink-0 mt-0.5">٢</span>
+                            <span>ڕێزێ ل بەشداربوویێن دی بگرە و ئاخڤتنا نەشیاو نەبێژە.</span>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-[11px] flex-shrink-0 mt-0.5">٣</span>
+                            <span>ب ئازادیا خۆ چاتێ بکە ب بێ ناسیاری د ناڤ ژۆران دا!</span>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="closeLionModal()" class="w-full py-3.5 bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black rounded-2xl shadow-xl shadow-amber-500/20 transition transform hover:scale-[1.02] active:scale-95 text-sm flex items-center justify-center gap-2">
+                        <span>تێگەهشتم، بەردەوام بە</span>
+                        <i class="fa-solid fa-arrow-left text-sm"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2: GENDER SELECTION MODAL -->
+    <div id="genderSelectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 glass-panel msg-anim">
+        <div class="bg-slate-900/90 glass-panel border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-3xl shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-venus-mars"></i>
+            </div>
+
+            <h3 class="text-xl font-black text-white mb-1">رەگەزێ خۆ دیار بکە 👤</h3>
+            <p class="text-xs text-slate-400 mb-6">تکایە هەڵبژێرە دا کو ئەزموونا چاتی بۆ تە گونجای بیت:</p>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="selectInitialGender('male')" class="p-4 rounded-2xl bg-slate-800/80 border-2 border-slate-700 hover:border-sky-400 hover:bg-sky-950/30 flex flex-col items-center gap-2 transition group">
+                    <span class="text-4xl group-hover:scale-110 transition-transform">👦</span>
+                    <span class="font-extrabold text-sm text-sky-400">کوڕ ♂</span>
+                </button>
+
+                <button type="button" onclick="selectInitialGender('female')" class="p-4 rounded-2xl bg-slate-800/80 border-2 border-slate-700 hover:border-pink-400 hover:bg-pink-950/30 flex flex-col items-center gap-2 transition group">
+                    <span class="text-4xl group-hover:scale-110 transition-transform">👧</span>
+                    <span class="font-extrabold text-sm text-pink-400">کچ ♀</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CHAT & HUB CONTAINER -->
+    <main class="max-w-4xl w-full mx-auto p-4 flex-1 flex flex-col">
+        <div id="chatBox" class="flex-1 flex flex-col justify-start"></div>
+
+        <div id="typingStatusBar" class="hidden text-[11px] text-emerald-400 font-bold px-3 py-1 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span id="typingStatusText">کەسێ بەرامبەر یێ دنڤیسیت...</span>
+        </div>
+
+        <form id="messageForm" onsubmit="sendMessage(event)" class="hidden mt-2 bg-slate-900/90 border border-slate-800 p-2.5 rounded-2xl flex items-center gap-2 shadow-2xl glass-panel sticky bottom-3 z-20">
+            <input type="text" id="messageInput" oninput="broadcastTypingState()" placeholder="پەیاما خۆ ل ڤێرێ بنووسە..." class="flex-1 bg-slate-950/80 border border-slate-800 text-slate-100 placeholder-slate-500 rounded-xl px-4 py-3 text-xs sm:text-sm focus:outline-none focus:border-emerald-500/50 transition">
+            <button type="submit" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black px-5 py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center gap-2 text-xs sm:text-sm">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>بنێرە</span>
+            </button>
+        </form>
+    </main>
+
+    <!-- STATUS / NOTICE TOAST BANNER -->
+    <div id="noticeBanner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-md w-[90%] p-3.5 rounded-2xl bg-slate-900/95 glass-panel border border-amber-500/50 text-slate-100 text-xs font-bold shadow-2xl flex items-center justify-between gap-3 msg-anim">
+        <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-circle-info text-amber-400 text-base flex-shrink-0"></i>
+            <span id="noticeBannerText"></span>
+        </div>
+        <button type="button" onclick="hideNoticeBanner()" class="text-slate-400 hover:text-white px-1">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <!-- CONTACT US MODAL -->
+    <div id="contactModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 glass-panel msg-anim">
+        <div class="bg-slate-900/95 glass-panel border border-slate-700/70 rounded-3xl max-w-md w-full p-6 shadow-2xl text-right">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-headset"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-white">پەیوەندیێ بمە بکە</h3>
+                        <p class="text-[11px] text-slate-400">پێشنیار یان ئاریشا خۆ بۆ مە بنێرە</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeContactModal()" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitContactForm(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">ناڤ یان ناسناڤێ TikTok تە</label>
+                    <input type="text" id="contactNameInput" name="tiktok_username" required placeholder="بۆ نموونە: @username یان ناڤێ TikTok تە" class="w-full bg-slate-950/80 border border-slate-800 focus:border-emerald-500/60 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">پەیاما تە</label>
+                    <textarea id="contactMessageInput" name="message" rows="4" required placeholder="پەیاما خۆ ل ڤێرێ بنووسە..." class="w-full bg-slate-950/80 border border-slate-800 focus:border-emerald-500/60 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none resize-none"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeContactModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                        داخستن
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>هنارتنا پەیامێ</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AD PURCHASE INFO MODAL -->
+    <div id="adInfoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 glass-panel msg-anim">
+        <div class="bg-slate-900/95 glass-panel border border-amber-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl text-right">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-bullhorn"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-white">زانیاریێن ڕێکلام کڕینێ</h3>
+                        <p class="text-[11px] text-slate-400">دانانا ڕێکلاما تە ل هۆڵا سەرەکی</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAdInfoModal()" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2.5 text-xs text-slate-200 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 mb-5 leading-relaxed">
+                <p class="font-bold text-amber-300">هەر کەسێ ڕێکلام بڤێت، بلا پەیوەندیێ بمە بکەت!</p>
+                <p class="text-slate-300">• ڕێکلاما تە ڕاستەوخۆ ل بانەرێ سەرەکی یێ هۆڵا ژۆران دهێتە نیشاندان بۆ هەمی بەشداربوویان.</p>
+                <p class="text-slate-300">• بۆ دیارکرنا دەمی، نرخی، و دەقێ ڕێکلامێ، ب ڕێکا بەشێ <strong class="text-emerald-400">پەیوەندیێ بمە بکە</strong> پەیاما خۆ بنێرە.</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeAdInfoModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                    داخستن
+                </button>
+                <button type="button" onclick="openContactFromAdModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-headset"></i>
+                    <span>پەیوەندیێ بمە بکە</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS & ADMIN CODE (974) MODAL -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 glass-panel msg-anim">
+        <div class="bg-slate-900/95 glass-panel border border-slate-700/70 rounded-3xl max-w-md w-full p-6 shadow-2xl text-right">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-gear"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-white">سێتینگ</h3>
+                        <p id="settingsSubtitle" class="text-[11px] text-amber-300 font-bold">ببورە ئەڤە ب ئەدمینێت سەرەکیڤە گرێدایە</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div id="adminLockBox" class="space-y-3">
+                <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+                    ببورە ئەڤە ب ئەدمینێت سەرەکیڤە گرێدایە. ب تنێ جارا ئێکێ کۆدی بنڤیسە و دێ ل سەر ڤی ئامێری هێتە پاشەکەفتکرن.
+                </div>
+
+                <form onsubmit="verifyAdminCode(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">کۆدێ ئەدمینی</label>
+                        <div class="flex items-center gap-2">
+                            <input type="password" id="adminCodeInput" inputmode="numeric" required placeholder="کۆدێ ئەدمینی بنڤیسە..." class="flex-1 bg-slate-950/80 border border-slate-800 focus:border-amber-500/60 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none">
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-black transition">
+                                چالاک بکە
+                            </button>
+                        </div>
+                        <p id="adminCodeError" class="hidden text-[11px] text-rose-400 font-bold mt-1.5">کۆدێ ئەدمینی یێ شاشە!</p>
+                    </div>
+                </form>
+            </div>
+
+            <div id="adminSettingsPanel" class="hidden mt-2 pt-3 border-t border-slate-800 space-y-3">
+                <div class="flex items-center justify-between text-xs font-bold text-emerald-400">
+                    <span><i class="fa-solid fa-shield-halved ml-1"></i> سێتینگێن ئەدمینی چالاک بوون (پاشەکەفتکری)</span>
+                    <button type="button" onclick="lockAdminOnDevice()" class="text-[11px] font-bold text-rose-300 hover:text-rose-200 transition">
+                        قفل بکە
+                    </button>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-amber-300">بەکارهێنەرێن ئۆنلاین (باند ب ئامێری / Device)</span>
+                        <span id="adminOnlineCountBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+                    </div>
+                    <div id="adminOnlineUsersList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-rose-300">لیستا ئامێرێن باندکری (Device Ban)</span>
+                        <button type="button" onclick="clearAllDeviceBans()" class="text-[11px] font-bold text-slate-400 hover:text-emerald-300 transition">
+                            ڕاکرنا هەمی باندان
+                        </button>
+                    </div>
+                    <div id="adminBannedDevicesList" class="space-y-1.5 max-h-28 overflow-y-auto text-xs"></div>
+                </div>
+
+                <!-- AUTO-MODERATION: PROFANITY & GENDER-BAITING AUTO DEVICE BAN -->
+                <div class="p-3 rounded-2xl bg-slate-950/80 border border-rose-500/35 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-black text-rose-300 block">پاراستنا ئۆتۆماتیک (Auto-Ban) 🚫</span>
+                            <span class="text-[10px] text-slate-400">پەیڤێن نەشیاو، ئاخڤتنێن کرێت و بەحسکرنا ئەندامێن نێرینە/مێیینە</span>
+                        </div>
+                        <button type="button" id="autoModToggleBtn" onclick="toggleAutoModeration()" class="px-3 py-1.5 rounded-xl text-[11px] font-black transition border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
+                            چالاکە (ON)
+                        </button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-[10px] font-bold text-slate-400">پەیڤێن قەدەغەکری (ب کۆما جودا بکە)</label>
+                        <textarea id="adminBannedWordsInput" rows="2" onchange="saveBannedWordsFromAdmin()" placeholder="پەیڤێن نەشیاو ل ڤێرێ زێدە بکە..." class="w-full bg-slate-900/90 border border-slate-800 focus:border-rose-500/60 rounded-xl p-2 text-[11px] text-slate-100 placeholder-slate-500 focus:outline-none resize-none"></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
+                        <span>هەر پەیامەکا وەسا بهێت، ئامێر ڕاستەوخۆ دهێتە باندکرن.</span>
+                        <button type="button" onclick="resetBannedWordsToDefault()" class="text-amber-300 hover:text-amber-200 font-bold">زڤڕاندن</button>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-950/80 border border-amber-500/30 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-amber-300">گۆهۆڕینا ئاگەهداریا شێرێ پارێزەر 🦁 (DB)</span>
+                        <button type="button" onclick="resetLionGuardianNotice()" class="text-[11px] font-bold text-slate-400 hover:text-amber-300 transition">
+                            زڤڕاندنا بنەڕەتی
+                        </button>
+                    </div>
+                    <textarea id="adminLionNoticeInput" rows="3" oninput="liveUpdateLionGuardianNotice()" placeholder="پەیاما نوو یا شێرێ پارێزەر ل ڤێرێ بنڤیسە..." class="w-full bg-slate-900/90 border border-slate-800 focus:border-amber-500/60 rounded-xl p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none resize-none"></textarea>
+                    <button type="button" onclick="updateLionGuardianNotice()" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-black transition">
+                        پاشەکەفتکرنا ئاگەهداریێ
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
+                    <span class="text-xs text-slate-200 font-semibold">پاککرنا شاشا چاتا هەنووکە</span>
+                    <button type="button" onclick="clearLocalChatView()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-rose-300 transition">
+                        پاک بکە
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end pt-4 mt-4 border-t border-slate-800/80">
+                <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                    داخستن
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const baseMaleNames = [
+            { title: "شێرێ چیا", emoji: "🦁", meaning: "هێز و سەرکردایەتی" },
+            { title: "هەڵۆی بەرزەفڕ", emoji: "🦅", meaning: "ئازادی و دیتنا دوور" },
+            { title: "پڵنگێ تاریاتیێ", emoji: "🐅", meaning: "چالاکی و نەترسی" },
+            { title: "سێبەرێ نەنیاس", emoji: "👤", meaning: "نادیاری و بێدەنگی" },
+            { title: "ڕێبوارێ شەڤێ", emoji: "🌙", meaning: "ئارامی و هزرکرن" },
+            { title: "دەنگێ بێدەنگ", emoji: "🤫", meaning: "نهێنی و تێگەهشتن" },
+            { title: "گەڕیدەیێ ئەستێران", emoji: "✨", meaning: "خەون و گەڕیان" },
+            { title: "سوارچاکێ بێناڤ", emoji: "⚔️", meaning: "مێرانی و پاراستن" },
+            { title: "مێڤانێ دیارنەبوو", emoji: "🎭", meaning: "کەسایەتیا ڤەشارتی" },
+            { title: "شەپۆلا ئۆقیانۆسێ", emoji: "🌊", meaning: "کوول و بێ سنۆر" },
+            { title: "ئاگرێ نەکوژاوە", emoji: "🔥", meaning: "حەز و گەرمیا بەردەوام" },
+            { title: "تەوارێ تەنها", emoji: "🦉", meaning: "زیرەکی و چاڤدێری" },
+            { title: "سەربازێ ڤەشارتی", emoji: "🛡️", meaning: "پارێزەرێ ژۆرێ" },
+            { title: "سیمورغێ زێڕین", emoji: "🦅", meaning: "بلندبوون و ڕەوشت" },
+            { title: "پاشایێ شەڤێ", emoji: "👑", meaning: "سەروەری و ڕێز" },
+            { title: "دەریاڤانێ بێ بەندەر", emoji: "⚓", meaning: "گەشتا بێ ڕاوەستان" },
+            { title: "زەناڤێ نادیار", emoji: "🌪️", meaning: "خێرایی و گۆهۆڕین" }
+        ];
+
+        const baseFemaleNames = [
+            { title: "خاتینا ئەستێران", emoji: "🌟", meaning: "درەوشان و جوانی" },
+            { title: "پەپوولەیا ئازاد", emoji: "🦋", meaning: "نەرمی و گۆهۆڕینا جوان" },
+            { title: "گۆلا بەرفینی", emoji: "🌸", meaning: "نازکی و دلخۆشی" },
+            { title: "مانگەشەوا تاریێ", emoji: "🌕", meaning: "ڕۆناهی د شەڤێ دا" },
+            { title: "نەرمەبارانا بهارێ", emoji: "🌧️", meaning: "ژیان و تازەبوون" },
+            { title: "شاژنیا ڤەشارتی", emoji: "👑", meaning: "شکۆ و پێگەهێ بلند" },
+            { title: "شەونمەکا روون", emoji: "💧", meaning: "پاکی و سافاتی" },
+            { title: "فرشتەیا بێدەنگ", emoji: "👼", meaning: "میهرەبانی و ئاشتی" },
+            { title: "سێبەرەکا نازک", emoji: "🌷", meaning: "هەستێ ناسک" },
+            { title: "دیمەنا بێ سنۆر", emoji: "🌈", meaning: "هیوا و ڕەنگاڵی" },
+            { title: "ئاستێنگا زێڕین", emoji: "💎", meaning: "بها و درەوشان" },
+            { title: "پرییا بەحرێ", emoji: "🧜‍♀️", meaning: "ئەفسوون و جیهانا نادیار" },
+            { title: "دەنگێ خۆشیێ", emoji: "🎶", meaning: "ئاهەنگ و هەستیاری" },
+            { title: "گۆلا نازک", emoji: "🌺", meaning: "تازەیی و خۆشی" },
+            { title: "خەونا نەهاتی", emoji: "✨", meaning: "خەیالا شرین" },
+            { title: "رووناهیا ئاسۆیێ", emoji: "🌅", meaning: "دەستپێکەکا گەش" },
+            { title: "کچۆکەیا نهێنی", emoji: "🔮", meaning: "نهێنی و هەستێ پێشبین" }
+        ];
+
+        const malePrefixes = [
+            "ئازاد", "بەهێز", "زیرەک", "نادیار", "ئارام", "سەربەست", "گەش", "ڕۆشن", "تێکۆشەر", "پارێزەر",
+            "خۆڕاگر", "سەرکەوتوو", "دڵسۆز", "بڵند", "شاز", "زێڕین", "کۆچەر", "تەنها", "دەنگدار", "سەردار"
+        ];
+        const maleRoots = [
+            "شێر", "هەڵۆ", "پڵنگ", "گورگ", "ڕێبوار", "سوارچاک", "پاشا", "ئاگر", "با", "چیا",
+            "بروسکە", "تەوار", "دەریاڤان", "سێبەر", "کۆک", "زەناڤ", "شەپۆل", "ئەستێر", "مێران", "پاسەوان"
+        ];
+        const maleSuffixes = [
+            "ێ شەڤێ", "ێ چیایان", "ێ باکوری", "ێ ئازاد", "ێ زێڕین", "ێ نادیار", "ێ بێدەنگ", "ێ گەرم", "ێ سەرد", "ێ ڕەسەن"
+        ];
+        const maleEmojis = ["🦁", "🦅", "🐅", "🐺", "⚔️", "🛡️", "👑", "🔥", "🌙", "⚡", "🏔️", "🌊", "🦉", "🎯", "🧭", "🌌", "🪨", "☄️", "🕶️", "🎭"];
+
+        const femalePrefixes = [
+            "نازدار", "شیرین", "گەش", "روون", "ئارام", "نەرم", "بەختەوەر", "درەوشاوە", "پاک", "سپی",
+            "خۆشەویست", "دلبر", "ئاشتیخواز", "هێمن", "تازە", "بەهارین", "زێڕین", "گوڵین", "ئەفسوون", "پڕهیوا"
+        ];
+        const femaleRoots = [
+            "گۆل", "پەپوولە", "مانگ", "ئەستێرە", "باران", "شەونم", "خاتین", "شاژن", "فریشتە", "سێبەر",
+            "دیمەن", "نێرگز", "بەنەوش", "سۆسن", "هەتاو", "شەفق", "پری", "مرواری", "ئاسۆ", "خەون"
+        ];
+        const femaleSuffixes = [
+            "ا بهارێ", "ا شەڤێ", "ا کوردستانێ", "ا نازک", "ا زێڕین", "ا سپی", "ا نادیار", "ا بێدەنگ", "ا گەش", "ا دلۆڤان"
+        ];
+        const femaleEmojis = ["🌸", "🦋", "🌟", "🌕", "🌺", "🌷", "💎", "🌈", "💧", "✨", "👑", "🕊️", "🍀", "🌙", "🌅", "💐", "🎀", "🔮", "🎶", "🪷"];
+
+        function buildDistinctIdentities(baseList, prefixes, roots, suffixes, emojis, count = 1000) {
+            const results = [];
+            const seen = new Set();
+
+            for (const item of baseList) {
+                if (!seen.has(item.title)) {
+                    seen.add(item.title);
+                    results.push({ ...item });
+                }
+            }
+
+            let i = 0;
+            while (results.length < count) {
+                const p = prefixes[i % prefixes.length];
+                const r = roots[Math.floor(i / prefixes.length) % roots.length];
+                const s = suffixes[Math.floor(i / (prefixes.length * roots.length)) % suffixes.length];
+                const emoji = emojis[i % emojis.length];
+                const cycle = Math.floor(i / (prefixes.length * roots.length * suffixes.length));
+                const title = cycle === 0 ? `${p} ${r}${s}` : `${p} ${r}${s} ${cycle + 1}`;
+
+                if (!seen.has(title)) {
+                    seen.add(title);
+                    results.push({
+                        title,
+                        emoji,
+                        meaning: baseList[i % baseList.length].meaning
+                    });
+                }
+                i++;
+            }
+
+            return results.slice(0, count);
+        }
+
+        const maleNames = buildDistinctIdentities(baseMaleNames, malePrefixes, maleRoots, maleSuffixes, maleEmojis, 1000);
+        const femaleNames = buildDistinctIdentities(baseFemaleNames, femalePrefixes, femaleRoots, femaleSuffixes, femaleEmojis, 1000);
+
+        const availableReactions = ["❤️", "👍", "😂", "🔥"];
+        const ADMIN_CODE = "974";
+        const ADMIN_SAVED_KEY = "badini_anon_admin_unlocked_v1";
+        const FORMSPREE_ENDPOINT = "https://formspree.io/f/mgakbjbr";
+
+        const sessionId = "peer_" + Math.random().toString(36).substring(2, 10);
+        const deviceIdStorageKey = "badini_anon_device_id_v1";
+        const deviceId = getOrCreateDeviceId();
+        const deviceType = detectDeviceType();
+
+        const bannedDevicesStorageKey = "badini_anon_banned_devices_v1";
+        const lionNoticeStorageKey = "badini_anon_lion_guardian_notice_v1";
+        const autoModEnabledKey = "badini_anon_automod_enabled_v1";
+        const bannedWordsStorageKey = "badini_anon_banned_words_v1";
+        const defaultBannedWords = [
+            // Badini / Kurmanji & Sorani (Arabic & Latin script)
+            "قوز", "كوز", "کوز", "قوزی", "كوزی", "کوزی", "قوزێ", "كوزێ", "کوزێ", "قوزە", "قوزه‌", "قوزا", "قوزێ وێ", "قوزێ تە", "قوزا تە", "قوزا وێ",
+            "کیر", "كير", "كیر", "کیری", "كیری", "کیرێ", "كيرێ", "کێر", "كێر", "کێری", "کێرێ", "قوڕ", "قن", "قنێ", "کون", "کونێ", "کونی",
+            "مەمک", "مه‌مک", "مەمکا", "تیتک", "تیتکا", "گاندی", "گایین", "بگێم", "تە بگێم", "بگێمێ", "بگێمە", "بگێم وێ", "بگێم تە", "گەن", "گەنێ", "گەنی", "گەنا",
+            "حیز", "قەحبە", "قهبه", "قەحپە", "شەرمۆک", "حیوان", "کەر", "کەرێ", "سەگباب", "دایکقەحبە", "خیشکقەحبە", "کوس", "کوسێ", "کوسک",
+            "یا رەبوی", "یارەبوی", "یە رەبوی", "یەرەبوی", "یە رەبووی", "یەرەبووی", "ye rabuy", "ya rabuy", "yerabuy", "yarabuy",
+            "quz", "quze", "quzi", "kooz", "koze", "kozi", "kir", "kiri", "kire", "ker", "kere", "qehba", "qahba", "kahba", "hiz", "gayn", "bgem", "te bgem",
+            // Arabic profanity & sexual terms (script + Franco/Latin)
+            "كسمك", "كس امك", "كسختك", "كس اختك", "كسم", "كسك", "كسه", "طيز", "طيزك", "زب", "زبك", "زبي", "شرموطة", "شرموطه", "عاهرة", "منيوك", "متناك", "خول", "عرص", "معرص", "يلعن", "يلعنك", "يلعن ابوك",
+            "kos omak", "kosomak", "kosak", "kos", "teez", "tiz", "zob", "sharmota", "sharmouta", "manyak", "metnak", "khawal", "3ars", "ars", "m3aras",
+            // English & Latin profanity / sexual terms
+            "fuck", "fucker", "fucking", "motherfucker", "shit", "bitch", "slut", "whore", "dick", "cock", "pussy", "asshole", "ass", "cum", "blowjob", "handjob", "porn", "porno", "sex", "sexy", "xxx", "nude", "nudes", "rape", "bastard", "fag", "faggot", "retard", "wanker", "twat", "cunt", "boobs", "tits"
+        ];
+        const defaultLionGuardianNotice = "هشیاربن…! باندکرن دناڤا چاتا ڤەشارتیدا یا کارا یە…! هەر ئاخفتنەکا کرێت یان بێ رێزی کرن ….هتد . گهورینا رەگەزێ نەدرست ، دێ بیتە ئەگەرئ بان 🚫 بونێ دناڤا (چاتا ڤەشارتی ) دا";
+        const roomSupportNoticeText = "وەک هاریکاری و سەپورت کرن بو بەردەوام بونا مە پەیچێ مە فولوکن و پشت گێریا مە بکەن";
+
+        let currentUser = null;
+        let currentRoom = null;
+        let soundEnabled = true;
+        let noticeTimer = null;
+        let isAdminAuthenticated = loadSavedAdminState();
+        let isCurrentUserBanned = false;
+        let roomGuardianTimer = null;
+        let dbBannedDevicesCache = [];
+        let dbLionNoticeCache = null;
+        let autoModEnabled = loadAutoModEnabled();
+        let bannedWordsCache = loadBannedWords();
+        const renderedMessageIds = new Set();
+
+        let activePrivateRoomId = null;
+        let privateMatchedPartner = null;
+        let waitingForPrivatePartner = false;
+
+        let activeSameGenderRoomId = null;
+        let sameGenderMatchedPartner = null;
+        let waitingForSameGenderPartner = false;
+
+        let roomCounts = { public: 0, private: 0, sameGender: 0 };
+
+        const onlinePeers = {};
+        let chatChannel = null;
+        try {
+            chatChannel = new BroadcastChannel("badini_anon_chat_v1");
+        } catch (e) {
+            chatChannel = null;
+        }
+
+        const SUPABASE_URL = "https://kxsifdirmladpqihqtgf.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_jAVzU6bCWOSyyatQs0dM8A_cxl12yoA";
+        let supabaseClient = null;
+        let supabaseRealtimeChannel = null;
+        let supabaseDbChannel = null;
+
+        try {
+            if (window.supabase && typeof window.supabase.createClient === "function") {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                supabaseRealtimeChannel = supabaseClient.channel("badini_anon_chat_v1", {
+                    config: { broadcast: { self: false } }
+                });
+                supabaseDbChannel = supabaseClient.channel("badini_anon_db_sync_v1");
+            }
+        } catch (e) {
+            supabaseClient = null;
+            supabaseRealtimeChannel = null;
+            supabaseDbChannel = null;
+        }
+
+        function loadSavedAdminState() {
+            try {
+                return localStorage.getItem(ADMIN_SAVED_KEY) === "1";
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function saveAdminState(unlocked) {
+            isAdminAuthenticated = Boolean(unlocked);
+            try {
+                if (isAdminAuthenticated) localStorage.setItem(ADMIN_SAVED_KEY, "1");
+                else localStorage.removeItem(ADMIN_SAVED_KEY);
+            } catch (e) {}
+        }
+
+        function lockAdminOnDevice() {
+            saveAdminState(false);
+            syncSettingsModalView();
+            showNotice("کۆدێ ئەدمینی ل سەر ڤی ئامێری هاتە قفلکرن.");
+        }
+
+        function syncSettingsModalView() {
+            const lockBox = document.getElementById('adminLockBox');
+            const adminPanel = document.getElementById('adminSettingsPanel');
+            const subtitle = document.getElementById('settingsSubtitle');
+            const errorEl = document.getElementById('adminCodeError');
+            const codeInput = document.getElementById('adminCodeInput');
+
+            if (errorEl) errorEl.classList.add('hidden');
+            if (codeInput) codeInput.value = "";
+
+            if (isAdminAuthenticated) {
+                if (lockBox) lockBox.classList.add('hidden');
+                if (adminPanel) adminPanel.classList.remove('hidden');
+                if (subtitle) subtitle.textContent = "ئەدمینێ سەرەکی (پاشەکەفتکری ل سەر ئامێری)";
+                const noticeInput = document.getElementById('adminLionNoticeInput');
+                if (noticeInput) noticeInput.value = getLionGuardianNotice();
+                syncAutoModAdminUi();
+                syncBannedDevicesFromDb();
+                renderAdminLists();
+            } else {
+                if (lockBox) lockBox.classList.remove('hidden');
+                if (adminPanel) adminPanel.classList.add('hidden');
+                if (subtitle) subtitle.textContent = "ببورە ئەڤە ب ئەدمینێت سەرەکیڤە گرێدایە";
+            }
+        }
+
+        function getOrCreateDeviceId() {
+            try {
+                let existing = localStorage.getItem(deviceIdStorageKey);
+                if (existing && existing.length >= 8) return existing;
+                const generated = "dev_" + Math.random().toString(36).substring(2, 12) + "_" + Date.now().toString(36);
+                localStorage.setItem(deviceIdStorageKey, generated);
+                return generated;
+            } catch (e) {
+                return "dev_" + Math.random().toString(36).substring(2, 12);
+            }
+        }
+
+        function detectDeviceType() {
+            try {
+                const ua = navigator.userAgent || "";
+                const platform = navigator.platform || "";
+                const maxTouchPoints = navigator.maxTouchPoints || 0;
+
+                if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1)) return "ئەپڵ ئایپاد";
+                if (/iPhone/i.test(ua)) {
+                    const match = ua.match(/iPhone\s?OS\s?(\d+)/i);
+                    return match ? `ئەپڵ ئایفۆن (iOS ${match[1]})` : "ئەپڵ ئایفۆن";
+                }
+                if (/Android/i.test(ua)) {
+                    const modelMatch = ua.match(/;\s*([^;)]+)\s+Build\//i);
+                    if (modelMatch && modelMatch[1]) {
+                        const rawModel = modelMatch[1].trim();
+                        if (/SM-/i.test(rawModel)) return `سامسۆنگ (${rawModel})`;
+                        return rawModel;
+                    }
+                    return /Mobile/i.test(ua) ? "مۆبایلا ئەندرۆید" : "تابلێتا ئەندرۆید";
+                }
+                if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) return "ئەپڵ ماکبووک / لاپتۆپ";
+                if (/Win/i.test(platform) || /Windows/i.test(ua)) return "لاپتۆپ / کۆمپیۆتەر (Windows)";
+                return "لاپتۆپ / ئامێرێ نەناسراو";
+            } catch (err) {
+                return "ئامێرێ نەناسراو";
+            }
+        }
+
+        function getBannedDevices() {
+            if (Array.isArray(dbBannedDevicesCache) && dbBannedDevicesCache.length > 0) {
+                return dbBannedDevicesCache;
+            }
+            try {
+                const raw = localStorage.getItem(bannedDevicesStorageKey);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveBannedDevices(list) {
+            dbBannedDevicesCache = Array.isArray(list) ? [...new Set(list)] : [];
+            try {
+                localStorage.setItem(bannedDevicesStorageKey, JSON.stringify(dbBannedDevicesCache));
+            } catch (e) {}
+        }
+
+        async function syncBannedDevicesFromDb() {
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient.from("banned_devices").select("device_id");
+                if (!error && Array.isArray(data)) {
+                    const ids = data.map(row => String(row.device_id || "").trim()).filter(Boolean);
+                    saveBannedDevices(ids);
+                    enforceBanIfNeeded();
+                    if (isAdminAuthenticated) renderAdminLists();
+                }
+            } catch (e) {}
+        }
+
+        function isDeviceBanned(targetDeviceId) {
+            if (!targetDeviceId) return false;
+            return getBannedDevices().includes(String(targetDeviceId).trim());
+        }
+
+        function enforceBanIfNeeded() {
+            const shouldBeBanned = isDeviceBanned(deviceId);
+
+            if (shouldBeBanned && !isCurrentUserBanned) {
+                isCurrentUserBanned = true;
+                currentRoom = null;
+                activePrivateRoomId = null;
+                privateMatchedPartner = null;
+                activeSameGenderRoomId = null;
+                sameGenderMatchedPartner = null;
+                if (roomGuardianTimer) {
+                    clearInterval(roomGuardianTimer);
+                    roomGuardianTimer = null;
+                }
+                const form = document.getElementById('messageForm');
+                if (form) form.classList.add('hidden');
+                const typingBar = document.getElementById('typingStatusBar');
+                if (typingBar) typingBar.classList.add('hidden');
+                const settingsModal = document.getElementById('settingsModal');
+                if (settingsModal && !isAdminAuthenticated) settingsModal.classList.add('hidden');
+                if (currentUser) setupMainScreenView();
+                showNotice("ئەڤ ئامێرە هاتییە باندکرن (Device Ban)!");
+                playTone(240, 0.15);
+            } else if (!shouldBeBanned && isCurrentUserBanned) {
+                isCurrentUserBanned = false;
+                if (currentUser) setupMainScreenView();
+            }
+        }
+
+        function getLionGuardianNotice() {
+            if (dbLionNoticeCache && dbLionNoticeCache.trim().length > 0) {
+                return dbLionNoticeCache.trim();
+            }
+            try {
+                const saved = localStorage.getItem(lionNoticeStorageKey);
+                if (saved && saved.trim().length > 0) return saved.trim();
+            } catch (e) {}
+            return defaultLionGuardianNotice;
+        }
+
+        function saveLionGuardianNotice(text) {
+            dbLionNoticeCache = text;
+            try {
+                localStorage.setItem(lionNoticeStorageKey, text);
+            } catch (e) {}
+        }
+
+        async function syncLionNoticeFromDb() {
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from("app_settings")
+                    .select("value")
+                    .eq("key", "lion_guardian_notice")
+                    .maybeSingle();
+                if (!error && data && data.value && String(data.value).trim().length > 0) {
+                    saveLionGuardianNotice(String(data.value).trim());
+                    refreshLionGuardianCardInDom();
+                    const input = document.getElementById('adminLionNoticeInput');
+                    if (input && document.activeElement !== input) {
+                        input.value = getLionGuardianNotice();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function persistLionNoticeToDb(text) {
+            if (!supabaseClient) return;
+            try {
+                await supabaseClient
+                    .from("app_settings")
+                    .upsert({ key: "lion_guardian_notice", value: text }, { onConflict: "key" });
+            } catch (e) {}
+        }
+
+        function renderLionGuardianCardHtml() {
+            return `
+                <div id="lionGuardianCard" class="mt-4 bg-gradient-to-br from-amber-950/60 via-slate-900/90 to-slate-950/90 border-2 border-amber-500/40 rounded-3xl p-4 sm:p-5 shadow-2xl">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center text-2xl flex-shrink-0 shadow-lg shadow-amber-500/20">
+                            🦁
+                        </div>
+                        <div class="flex-1 text-right">
+                            <div class="flex items-center gap-2 flex-wrap mb-1.5">
+                                <span class="font-black text-sm text-amber-300">شێرێ پارێزەر</span>
+                                <span class="bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full">ئاگەهداری یا فەرمی</span>
+                            </div>
+                            <p id="lionGuardianNoticeText" class="text-xs sm:text-sm text-slate-100 font-semibold leading-relaxed">${escapeHtml(getLionGuardianNotice())}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function refreshLionGuardianCardInDom() {
+            const el = document.getElementById('lionGuardianNoticeText');
+            if (el) el.textContent = getLionGuardianNotice();
+        }
+
+        function liveUpdateLionGuardianNotice() {
+            if (!isAdminAuthenticated) return;
+            const input = document.getElementById('adminLionNoticeInput');
+            if (!input) return;
+            const text = input.value;
+            const finalText = text.trim().length > 0 ? text.trim() : defaultLionGuardianNotice;
+            saveLionGuardianNotice(finalText);
+            refreshLionGuardianCardInDom();
+            persistLionNoticeToDb(finalText);
+            postPeerMessage({ type: 'lion_notice_update', notice: finalText });
+        }
+
+        async function updateLionGuardianNotice() {
+            if (!isAdminAuthenticated) return;
+            const input = document.getElementById('adminLionNoticeInput');
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) {
+                showNotice("تکایە دەقێ ئاگەهداریێ بنڤیسە.");
+                return;
+            }
+            saveLionGuardianNotice(text);
+            refreshLionGuardianCardInDom();
+            await persistLionNoticeToDb(text);
+            postPeerMessage({ type: 'lion_notice_update', notice: text });
+            showNotice("ئاگەهداریا شێرێ پارێزەر د Database دا هاتە پاشەکەفتکرن.");
+            playTone(760, 0.09);
+        }
+
+        async function resetLionGuardianNotice() {
+            if (!isAdminAuthenticated) return;
+            saveLionGuardianNotice(defaultLionGuardianNotice);
+            const input = document.getElementById('adminLionNoticeInput');
+            if (input) input.value = defaultLionGuardianNotice;
+            refreshLionGuardianCardInDom();
+            await persistLionNoticeToDb(defaultLionGuardianNotice);
+            postPeerMessage({ type: 'lion_notice_update', notice: defaultLionGuardianNotice });
+            showNotice("ئاگەهداریا شێرێ پارێزەر بۆ بنەڕەتی هاتە زڤڕاندن.");
+            playTone(620, 0.08);
+        }
+
+        function showNotice(message) {
+            const banner = document.getElementById('noticeBanner');
+            const textEl = document.getElementById('noticeBannerText');
+            if (!banner || !textEl) return;
+            textEl.textContent = message;
+            banner.classList.remove('hidden');
+            if (noticeTimer) clearTimeout(noticeTimer);
+            noticeTimer = setTimeout(() => { banner.classList.add('hidden'); }, 4000);
+        }
+
+        function hideNoticeBanner() {
+            const banner = document.getElementById('noticeBanner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function openContactModal() { document.getElementById('contactModal')?.classList.remove('hidden'); }
+        function closeContactModal() { document.getElementById('contactModal')?.classList.add('hidden'); }
+        function openAdInfoModal() { document.getElementById('adInfoModal')?.classList.remove('hidden'); }
+        function closeAdInfoModal() { document.getElementById('adInfoModal')?.classList.add('hidden'); }
+        function openContactFromAdModal() { closeAdInfoModal(); openContactModal(); }
+
+        async function submitContactForm(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('contactNameInput');
+            const msgInput = document.getElementById('contactMessageInput');
+            const tiktokUsername = nameInput ? nameInput.value.trim() : "";
+            const message = msgInput ? msgInput.value.trim() : "";
+            if (!tiktokUsername || !message) {
+                showNotice("تکایە ناڤێ TikTok و پەیاما خۆ بنڤیسە.");
+                return;
+            }
+            try {
+                const response = await fetch(FORMSPREE_ENDPOINT, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({
+                        tiktok_username: tiktokUsername,
+                        message: message,
+                        anonymous_identity: currentUser ? currentUser.displayName : "نەدیار",
+                        gender: currentUser ? currentUser.gender : "نەدیار",
+                        room: currentRoom || "هۆڵا سەرەکی"
+                    })
+                });
+                if (response.ok) {
+                    if (nameInput) nameInput.value = "";
+                    if (msgInput) msgInput.value = "";
+                    closeContactModal();
+                    showNotice("پەیاما تە ب سەرکەفتی هاتە هنارتن! سوپاس بۆ پەیوەندیکرنێ.");
+                    playTone(780, 0.12);
+                } else {
+                    showNotice("کێشەیەک د هنارتنا پەیامێ دا چێبوو، جارەکا دی هەوڵ بدە.");
+                }
+            } catch (error) {
+                showNotice("کێشە د ئینتەرنێتێ دا هەیە، جارەکا دی هەوڵ بدە.");
+            }
+        }
+
+        function openSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            syncSettingsModalView();
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeSettingsModal() { document.getElementById('settingsModal')?.classList.add('hidden'); }
+
+        function verifyAdminCode(event) {
+            event.preventDefault();
+            const input = document.getElementById('adminCodeInput');
+            const errorEl = document.getElementById('adminCodeError');
+            const code = input ? input.value.trim() : "";
+
+            if (code === ADMIN_CODE) {
+                saveAdminState(true);
+                syncSettingsModalView();
+                showNotice("کۆدێ ئەدمینی (974) ل سەر ڤی ئامێری هاتە پاشەکەفتکرن.");
+                playTone(820, 0.12);
+            } else {
+                saveAdminState(false);
+                errorEl?.classList.remove('hidden');
+                playTone(260, 0.12);
+            }
+        }
+
+        function getActiveOnlinePeersList() {
+            const now = Date.now();
+            const peersMap = {};
+            if (currentUser) {
+                peersMap[sessionId] = {
+                    sessionId,
+                    deviceId,
+                    displayName: currentUser.displayName,
+                    gender: currentUser.gender,
+                    device: currentUser.device || deviceType,
+                    room: currentRoom || "هۆڵا سەرەکی",
+                    lastSeen: now
+                };
+            }
+            Object.values(onlinePeers).forEach(peer => {
+                if (peer && peer.sessionId && (now - (peer.lastSeen || 0) < 12000)) {
+                    peersMap[peer.sessionId] = peer;
+                }
+            });
+            return Object.values(peersMap);
+        }
+
+        function renderAdminLists() {
+            if (!isAdminAuthenticated) return;
+            const onlineListEl = document.getElementById('adminOnlineUsersList');
+            const onlineBadgeEl = document.getElementById('adminOnlineCountBadge');
+            const bannedListEl = document.getElementById('adminBannedDevicesList');
+            const peers = getActiveOnlinePeersList();
+            if (onlineBadgeEl) onlineBadgeEl.textContent = String(peers.length);
+
+            if (onlineListEl) {
+                if (peers.length === 0) {
+                    onlineListEl.innerHTML = `<div class="text-slate-500 text-center py-2">چ بەکارهێنەرێن ئۆنلاین نینن.</div>`;
+                } else {
+                    onlineListEl.innerHTML = peers.map(peer => {
+                        const isSelf = peer.sessionId === sessionId;
+                        const peerDeviceId = peer.deviceId || peer.sessionId;
+                        const banned = isDeviceBanned(peerDeviceId);
+                        const safeDeviceId = escapeHtml(peerDeviceId);
+                        const safeName = escapeHtml(peer.displayName || "نەدیار");
+                        const safeDevice = escapeHtml(peer.device || deviceType);
+                        return `
+                            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-100 truncate">${safeName} ${isSelf ? '<span class="text-[10px] text-emerald-400">(تۆ)</span>' : ''}</div>
+                                    <div class="text-[10px] text-slate-400">ئامێر: ${safeDevice} • ID: <span class="font-mono">${safeDeviceId.slice(0, 12)}</span></div>
+                                </div>
+                                ${banned
+                                    ? `<button type="button" onclick="unbanDevice('${safeDeviceId}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold flex-shrink-0">ڕاکرنا باندێ</button>`
+                                    : `<button type="button" onclick="banDevice('${safeDeviceId}', '${escapeHtml(peer.sessionId)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold flex-shrink-0">باند (Device)</button>`
+                                }
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            if (bannedListEl) {
+                const bannedDevices = getBannedDevices();
+                if (bannedDevices.length === 0) {
+                    bannedListEl.innerHTML = `<div class="text-slate-500 text-center py-2">چ ئامێرێن باندکری نینن.</div>`;
+                } else {
+                    bannedListEl.innerHTML = bannedDevices.map(devId => {
+                        const safeDevId = escapeHtml(devId);
+                        return `
+                            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/90 border border-rose-500/20">
+                                <span class="font-mono text-rose-300 text-xs truncate">${safeDevId}</span>
+                                <button type="button" onclick="unbanDevice('${safeDevId}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold">ڕاکرن</button>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        async function banDevice(targetDeviceId, targetSessionId) {
+            if (!isAdminAuthenticated || !targetDeviceId) return;
+            const list = getBannedDevices();
+            if (!list.includes(targetDeviceId)) {
+                list.push(targetDeviceId);
+                saveBannedDevices(list);
+            }
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.from("banned_devices").upsert({ device_id: targetDeviceId }, { onConflict: "device_id" });
+                } catch (e) {}
+            }
+            postPeerMessage({ type: 'device_ban', deviceId: targetDeviceId, targetSessionId });
+            enforceBanIfNeeded();
+            renderAdminLists();
+            showNotice(`ئامێر (${targetDeviceId.slice(0, 12)}) هاتە باندکرن.`);
+        }
+
+        async function unbanDevice(targetDeviceId) {
+            if (!isAdminAuthenticated || !targetDeviceId) return;
+            const next = getBannedDevices().filter(item => item !== targetDeviceId);
+            saveBannedDevices(next);
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.from("banned_devices").delete().eq("device_id", targetDeviceId);
+                } catch (e) {}
+            }
+            postPeerMessage({ type: 'device_unban', deviceId: targetDeviceId });
+            enforceBanIfNeeded();
+            renderAdminLists();
+            showNotice(`باند ل سەر ئامێری هاتە ڕاکرن.`);
+        }
+
+        async function clearAllDeviceBans() {
+            if (!isAdminAuthenticated) return;
+            saveBannedDevices([]);
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.from("banned_devices").delete().neq("device_id", "");
+                } catch (e) {}
+            }
+            postPeerMessage({ type: 'device_clear_bans' });
+            enforceBanIfNeeded();
+            renderAdminLists();
+            showNotice("هەمی باندێن ئامێران هاتنە ڕاکرن.");
+        }
+
+        function loadAutoModEnabled() {
+            try {
+                const val = localStorage.getItem(autoModEnabledKey);
+                return val === null ? true : val === "1";
+            } catch (e) {
+                return true;
+            }
+        }
+
+        function saveAutoModEnabled(enabled) {
+            autoModEnabled = Boolean(enabled);
+            try {
+                localStorage.setItem(autoModEnabledKey, autoModEnabled ? "1" : "0");
+            } catch (e) {}
+        }
+
+        function loadBannedWords() {
+            try {
+                const raw = localStorage.getItem(bannedWordsStorageKey);
+                if (!raw) return [...defaultBannedWords];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...defaultBannedWords];
+            } catch (e) {
+                return [...defaultBannedWords];
+            }
+        }
+
+        function saveBannedWords(words) {
+            const clean = [...new Set((words || []).map(w => String(w || "").trim().toLowerCase()).filter(Boolean))];
+            bannedWordsCache = clean.length > 0 ? clean : [...defaultBannedWords];
+            try {
+                localStorage.setItem(bannedWordsStorageKey, JSON.stringify(bannedWordsCache));
+            } catch (e) {}
+        }
+
+        function syncAutoModAdminUi() {
+            const btn = document.getElementById('autoModToggleBtn');
+            const input = document.getElementById('adminBannedWordsInput');
+            if (btn) {
+                btn.textContent = autoModEnabled ? "چالاکە (ON)" : "ڕاوەستیایە (OFF)";
+                btn.className = autoModEnabled
+                    ? "px-3 py-1.5 rounded-xl text-[11px] font-black transition border bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                    : "px-3 py-1.5 rounded-xl text-[11px] font-black transition border bg-slate-800 text-slate-300 border-slate-700";
+            }
+            if (input && document.activeElement !== input) {
+                input.value = bannedWordsCache.join(", ");
+            }
+        }
+
+        function toggleAutoModeration() {
+            if (!isAdminAuthenticated) return;
+            saveAutoModEnabled(!autoModEnabled);
+            syncAutoModAdminUi();
+            showNotice(autoModEnabled ? "پاراستنا ئۆتۆماتیک (Auto-Ban) هاتە چالاککرن." : "پاراستنا ئۆتۆماتیک هاتە ڕاوەستاندن.");
+        }
+
+        function saveBannedWordsFromAdmin() {
+            if (!isAdminAuthenticated) return;
+            const input = document.getElementById('adminBannedWordsInput');
+            if (!input) return;
+            const parts = input.value.split(/[,،\n]+/);
+            saveBannedWords(parts);
+            syncAutoModAdminUi();
+            showNotice("لیستا پەیڤێن قەدەغەکری هاتە پاشەکەفتکرن.");
+        }
+
+        function resetBannedWordsToDefault() {
+            if (!isAdminAuthenticated) return;
+            saveBannedWords(defaultBannedWords);
+            syncAutoModAdminUi();
+            showNotice("لیستا پەیڤێن قەدەغەکری بۆ بنەڕەتی هاتە زڤڕاندن.");
+        }
+
+        function detectOffensiveMessage(text) {
+            if (!autoModEnabled || !text) return null;
+            const rawLower = String(text).toLowerCase();
+
+            // Normalize Arabic/Kurdish letter variants, diacritics, tatweel, and Latin leetspeak
+            const normalized = rawLower
+                .replace(/[\u064B-\u065F\u0670\u200c\u200dـ]/g, "")
+                .replace(/[أإآ]/g, "ا")
+                .replace(/ى/g, "ی")
+                .replace(/ي/g, "ی")
+                .replace(/ك/g, "ک")
+                .replace(/ة/g, "ه")
+                .replace(/ؤ/g, "و")
+                .replace(/ئ/g, "ی")
+                .replace(/0/g, "o")
+                .replace(/1/g, "i")
+                .replace(/3/g, "e")
+                .replace(/4/g, "a")
+                .replace(/5/g, "s")
+                .replace(/7/g, "h")
+                .replace(/[@$!]/g, "a")
+                .replace(/[^\p{L}\p{N}\s]/gu, " ");
+
+            // Collapse repeated characters (e.g. "fuuuck", "قوووز", "ksss") and spaces
+            const collapsedChars = normalized.replace(/(.)\1{2,}/gu, "$1$1");
+            const compact = collapsedChars.replace(/\s+/g, "");
+
+            for (const word of bannedWordsCache) {
+                const cleanWord = String(word || "")
+                    .toLowerCase()
+                    .trim()
+                    .replace(/[\u064B-\u065F\u0670\u200c\u200dـ]/g, "")
+                    .replace(/[أإآ]/g, "ا")
+                    .replace(/[ىي]/g, "ی")
+                    .replace(/ك/g, "ک")
+                    .replace(/ة/g, "ه");
+                if (!cleanWord) continue;
+
+                const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                const wordBoundaryRegex = new RegExp(`(^|\\s)${escaped}(\\s|$)`, "iu");
+                const compactWord = cleanWord.replace(/\s+/g, "");
+
+                if (
+                    wordBoundaryRegex.test(normalized) ||
+                    wordBoundaryRegex.test(collapsedChars) ||
+                    (compactWord.length >= 3 && (compact.includes(compactWord) || rawLower.replace(/\s+/g, "").includes(compactWord)))
+                ) {
+                    return cleanWord;
+                }
+            }
+            return null;
+        }
+
+        async function autoBanSenderForViolation(senderDeviceId, senderSessionId, senderName, matchedWord, roomKey) {
+            const targetDev = senderDeviceId || deviceId;
+            const list = getBannedDevices();
+            if (!list.includes(targetDev)) {
+                list.push(targetDev);
+                saveBannedDevices(list);
+            }
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.from("banned_devices").upsert({ device_id: targetDev }, { onConflict: "device_id" });
+                } catch (e) {}
+            }
+            postPeerMessage({ type: 'device_ban', deviceId: targetDev, targetSessionId: senderSessionId || sessionId });
+
+            const container = document.getElementById('messagesContainer');
+            if (container && currentRoom === roomKey) {
+                const alertEl = document.createElement('div');
+                alertEl.className = "bg-rose-950/70 border border-rose-500/50 rounded-2xl p-3 text-xs text-rose-200 font-bold text-center msg-anim";
+                alertEl.textContent = `🚫 باندکرنا ئۆتۆماتیک: (${senderName || "بەکارهێنەر"}) ب ئەگەرێ ئاخڤتنا نەشیاو/کرێت هاتە باندکرن.`;
+                container.appendChild(alertEl);
+                container.scrollTop = container.scrollHeight;
+            }
+            if (targetDev === deviceId || senderSessionId === sessionId) {
+                enforceBanIfNeeded();
+            }
+            if (isAdminAuthenticated) renderAdminLists();
+        }
+
+        function clearLocalChatView() {
+            if (!isAdminAuthenticated) return;
+            const msgContainer = document.getElementById('messagesContainer');
+            if (msgContainer) {
+                msgContainer.innerHTML = "";
+                appendRoomGuardianNotice(msgContainer);
+                showNotice("شاشا چاتا هەنووکە هاتە پاککرن.");
+            } else {
+                showNotice("نوکە ل هۆڵا ژۆران دای؛ د ناڤ ژۆرێ دا چات دهێتە پاککرن.");
+            }
+        }
+
+        function playTone(freq = 600, duration = 0.08) {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function toggleSoundEffects() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundToggleIcon');
+            if (icon) {
+                icon.className = soundEnabled ? "fa-solid fa-volume-high text-emerald-400" : "fa-solid fa-volume-xmark text-rose-400";
+                if (soundEnabled) playTone(680, 0.08);
+            }
+        }
+
+        // 3D Wildlife Intro
+        let intro3DScene, intro3DCamera, intro3DRenderer, intro3DAnimId;
+        let wildAnimalsGroup, isDragging3D = false, previousMouse3D = { x: 0, y: 0 };
+        let targetRotation3D = { x: 0.12, y: 0 }, currentRotation3D = { x: 0.12, y: 0 };
+
+        function init3DWildlifeScene() {
+            const canvas = document.getElementById('intro3DCanvas');
+            if (!canvas || typeof THREE === "undefined") return;
+            intro3DScene = new THREE.Scene();
+            intro3DScene.fog = new THREE.FogExp2(0x020617, 0.025);
+            intro3DCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+            intro3DCamera.position.set(0, 2.2, 11);
+            intro3DRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            intro3DRenderer.setSize(window.innerWidth, window.innerHeight);
+            intro3DRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            intro3DScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+            const sunLight = new THREE.DirectionalLight(0xffedd5, 1.3);
+            sunLight.position.set(10, 15, 10);
+            intro3DScene.add(sunLight);
+            const floor = new THREE.Mesh(new THREE.CircleGeometry(28, 64), new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.85 }));
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -1.5;
+            intro3DScene.add(floor);
+            wildAnimalsGroup = new THREE.Group();
+            intro3DScene.add(wildAnimalsGroup);
+
+            function createAnimal(bodyColor, accentColor, scale, hasMane) {
+                const g = new THREE.Group();
+                g.scale.set(scale, scale, scale);
+                const bm = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.5 });
+                const am = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.6 });
+                const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 2.1), bm);
+                body.position.y = 0.6;
+                g.add(body);
+                const head = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.95, 1.05), bm);
+                head.position.set(0, 1.35, 1.05);
+                g.add(head);
+                if (hasMane) {
+                    const mane = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.4, 0.85), am);
+                    mane.position.set(0, 1.35, 0.9);
+                    g.add(mane);
+                }
+                return g;
+            }
+            const lion = createAnimal(0xf59e0b, 0x92400e, 1.15, true);
+            lion.position.set(0, -0.5, 2.2);
+            wildAnimalsGroup.add(lion);
+
+            const onPointerDown = (e) => {
+                isDragging3D = true;
+                const pt = e.touches ? e.touches[0] : e;
+                previousMouse3D = { x: pt.clientX, y: pt.clientY };
+            };
+            const onPointerMove = (e) => {
+                if (!isDragging3D) return;
+                const pt = e.touches ? e.touches[0] : e;
+                const dx = pt.clientX - previousMouse3D.x;
+                const dy = pt.clientY - previousMouse3D.y;
+                targetRotation3D.y += dx * 0.008;
+                targetRotation3D.x = Math.max(-0.5, Math.min(0.6, targetRotation3D.x + dy * 0.006));
+                previousMouse3D = { x: pt.clientX, y: pt.clientY };
+            };
+            const onPointerUp = () => { isDragging3D = false; };
+
+            canvas.onmousedown = onPointerDown;
+            window.onmousemove = onPointerMove;
+            window.onmouseup = onPointerUp;
+            canvas.ontouchstart = onPointerDown;
+            window.ontouchmove = onPointerMove;
+            window.ontouchend = onPointerUp;
+
+            const clock = new THREE.Clock();
+            function animate3D() {
+                intro3DAnimId = requestAnimationFrame(animate3D);
+                const t = clock.getElapsedTime();
+                if (!isDragging3D) targetRotation3D.y = Math.sin(t * 0.35) * 0.35;
+                currentRotation3D.x += (targetRotation3D.x - currentRotation3D.x) * 0.08;
+                currentRotation3D.y += (targetRotation3D.y - currentRotation3D.y) * 0.08;
+                wildAnimalsGroup.rotation.y = currentRotation3D.y;
+                wildAnimalsGroup.rotation.x = currentRotation3D.x;
+                intro3DRenderer.render(intro3DScene, intro3DCamera);
+            }
+            animate3D();
+        }
+
+        window.addEventListener('resize', () => {
+            if (intro3DCamera && intro3DRenderer) {
+                intro3DCamera.aspect = window.innerWidth / window.innerHeight;
+                intro3DCamera.updateProjectionMatrix();
+                intro3DRenderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+        function startFrom3DIntro() {
+            document.getElementById('intro3DModal')?.classList.add('hidden');
+            if (intro3DAnimId) cancelAnimationFrame(intro3DAnimId);
+            playTone(620, 0.1);
+            document.getElementById('lionModal')?.classList.remove('hidden');
+        }
+
+        function closeLionModal() {
+            document.getElementById('lionModal')?.classList.add('hidden');
+            playTone(540, 0.08);
+            document.getElementById('genderSelectModal')?.classList.remove('hidden');
+        }
+
+        function generateRandomIdentity(gender) {
+            const pool = gender === "female" ? femaleNames : maleNames;
+            const item = pool[Math.floor(Math.random() * pool.length)];
+            const num = Math.floor(Math.random() * 9000) + 1000;
+            return {
+                gender,
+                displayName: `${item.emoji} ${item.title}#${num}`,
+                title: item.title,
+                emoji: item.emoji,
+                meaning: item.meaning,
+                tagNumber: num,
+                device: deviceType,
+                deviceId
+            };
+        }
+
+        function selectInitialGender(gender) {
+            currentUser = generateRandomIdentity(gender);
+            currentUser.device = deviceType;
+            currentUser.deviceId = deviceId;
+            updateHeaderIdentity();
+            document.getElementById('genderSelectModal')?.classList.add('hidden');
+            playTone(740, 0.09);
+            enforceBanIfNeeded();
+            broadcastPresence();
+            setupMainScreenView();
+        }
+
+        function updateHeaderIdentity() {
+            if (!currentUser) return;
+            const nameEl = document.getElementById('identityName');
+            const badgeEl = document.getElementById('userGenderBadge');
+            if (nameEl) nameEl.textContent = currentUser.displayName;
+            if (badgeEl) {
+                badgeEl.textContent = currentUser.gender === "female" ? "کچ ♀" : "کوڕ ♂";
+                badgeEl.className = currentUser.gender === "female"
+                    ? "px-1.5 py-0.5 rounded text-[10px] bg-pink-500/20 text-pink-300 border border-pink-500/40"
+                    : "px-1.5 py-0.5 rounded text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/40";
+            }
+        }
+
+        function handleMainHeaderAction() {
+            if (currentRoom) leaveCurrentRoomToHub();
+            else fullResetToIntro();
+        }
+
+        function fullResetToIntro() {
+            currentUser = null;
+            currentRoom = null;
+            activePrivateRoomId = null;
+            privateMatchedPartner = null;
+            waitingForPrivatePartner = false;
+            activeSameGenderRoomId = null;
+            sameGenderMatchedPartner = null;
+            waitingForSameGenderPartner = false;
+            if (roomGuardianTimer) { clearInterval(roomGuardianTimer); roomGuardianTimer = null; }
+            document.getElementById('messageForm')?.classList.add('hidden');
+            document.getElementById('typingStatusBar')?.classList.add('hidden');
+            const box = document.getElementById('chatBox');
+            if (box) box.innerHTML = "";
+            const roomLabel = document.getElementById('currentRoomName');
+            if (roomLabel) roomLabel.textContent = "نەهاتییە دیارکرن";
+            document.getElementById('intro3DModal')?.classList.remove('hidden');
+            init3DWildlifeScene();
+        }
+
+        function leaveCurrentRoomToHub() {
+            if (!currentUser) return;
+            if (currentRoom === 'private') {
+                postPeerMessage({ type: 'private_leave', roomId: activePrivateRoomId, from: sessionId });
+                activePrivateRoomId = null; privateMatchedPartner = null; waitingForPrivatePartner = false;
+            } else if (currentRoom === 'sameGender') {
+                postPeerMessage({ type: 'same_gender_leave', roomId: activeSameGenderRoomId, from: sessionId });
+                activeSameGenderRoomId = null; sameGenderMatchedPartner = null; waitingForSameGenderPartner = false;
+            }
+            if (roomGuardianTimer) { clearInterval(roomGuardianTimer); roomGuardianTimer = null; }
+            currentRoom = null;
+            rotateUserIdentityOnRoomAction();
+            document.getElementById('messageForm')?.classList.add('hidden');
+            document.getElementById('typingStatusBar')?.classList.add('hidden');
+            setupMainScreenView();
+        }
+
+        function postPeerMessage(payload) {
+            const messageObj = { ...payload, senderId: sessionId, timestamp: Date.now() };
+            if (chatChannel) { try { chatChannel.postMessage(messageObj); } catch (e) {} }
+            if (supabaseRealtimeChannel) {
+                try {
+                    supabaseRealtimeChannel.send({ type: "broadcast", event: "peer_event", payload: messageObj });
+                } catch (e) {}
+            }
+        }
+
+        function broadcastPresence() {
+            if (!currentUser) return;
+            postPeerMessage({
+                type: 'presence',
+                peer: {
+                    sessionId,
+                    deviceId,
+                    displayName: currentUser.displayName,
+                    gender: currentUser.gender,
+                    device: currentUser.device || deviceType,
+                    room: currentRoom || "hub",
+                    lastSeen: Date.now()
+                }
+            });
+            recomputeRoomCounts();
+            if (isAdminAuthenticated) renderAdminLists();
+        }
+
+        function recomputeRoomCounts() {
+            const now = Date.now();
+            let pub = 0, priv = 0, sameG = 0, totalOnline = 0;
+            Object.keys(onlinePeers).forEach(key => {
+                if (now - onlinePeers[key].lastSeen > 12000) delete onlinePeers[key];
+            });
+            if (currentUser) {
+                totalOnline++;
+                if (currentRoom === 'public') pub++;
+                else if (currentRoom === 'private') priv++;
+                else if (currentRoom === 'sameGender') sameG++;
+            }
+            Object.values(onlinePeers).forEach(peer => {
+                totalOnline++;
+                if (peer.room === 'public') pub++;
+                else if (peer.room === 'private') priv++;
+                else if (peer.room === 'sameGender') sameG++;
+            });
+            roomCounts = { public: pub, private: priv, sameGender: sameG };
+            const onlineCountEl = document.getElementById('onlineCount');
+            if (onlineCountEl) onlineCountEl.textContent = String(Math.max(1, totalOnline));
+            const pubBadge = document.getElementById('hubPublicCount');
+            const privBadge = document.getElementById('hubPrivateCount');
+            const sameBadge = document.getElementById('hubSameGenderCount');
+            if (pubBadge) pubBadge.textContent = String(roomCounts.public);
+            if (privBadge) privBadge.textContent = `${roomCounts.private}/2`;
+            if (sameBadge) sameBadge.textContent = `${roomCounts.sameGender}/2`;
+            if (currentRoom === 'private') updatePrivateRoomStatusBadge();
+            else if (currentRoom === 'sameGender') updateSameGenderRoomStatusBadge();
+        }
+
+        function updatePrivateRoomStatusBadge() {
+            const badge = document.getElementById('privateRoomStatusBadge');
+            if (badge) badge.textContent = privateMatchedPartner ? "دوقۆلی (2/2)" : "دوقۆلی (1/2)";
+        }
+
+        function updateSameGenderRoomStatusBadge() {
+            const badge = document.getElementById('sameGenderRoomStatusBadge');
+            if (badge) badge.textContent = sameGenderMatchedPartner ? "هەمان ڕەگەز (2/2)" : "هەمان ڕەگەز (1/2)";
+        }
+
+        function setupMainScreenView() {
+            if (!currentUser) return;
+            const box = document.getElementById('chatBox');
+            const roomLabel = document.getElementById('currentRoomName');
+            const mainActionText = document.getElementById('mainActionText');
+            if (!box) return;
+            enforceBanIfNeeded();
+
+            if (isCurrentUserBanned) {
+                if (roomLabel) roomLabel.textContent = "باندکری 🚫";
+                if (mainActionText) mainActionText.textContent = "دەرکەفتن و زڤرین بۆ دەستپێکێ";
+                document.getElementById('messageForm')?.classList.add('hidden');
+                document.getElementById('typingStatusBar')?.classList.add('hidden');
+                const safeDevId = escapeHtml(deviceId.slice(0, 12));
+                box.innerHTML = `
+                    <div class="w-full max-w-lg mx-auto my-auto bg-rose-950/50 border-2 border-rose-500/50 rounded-3xl p-6 text-center shadow-2xl msg-anim">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 text-3xl">
+                            <i class="fa-solid fa-ban"></i>
+                        </div>
+                        <h3 class="text-xl font-black text-rose-300 mb-2">ئەڤ ئامێرە هاتییە باندکرن (Device Ban) 🚫</h3>
+                        <p class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
+                            ب ئەگەرێ پێشێلکرنا یاسایێن چاتێ، ئەدمینی ڕێگری ل ئامێرێ تە کر (<strong class="text-rose-300 font-mono">${safeDevId}</strong>).
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            currentRoom = null;
+            if (roomLabel) roomLabel.textContent = "نەهاتییە دیارکرن";
+            if (mainActionText) mainActionText.textContent = "دەرکەفتن و زڤرین بۆ دەستپێکێ";
+
+            const isMale = currentUser.gender === "male";
+            const genderLabel = isMale ? "کوڕ ♂" : "کچ ♀";
+            const genderPillClass = isMale ? "bg-sky-500/20 text-sky-300 border-sky-500/40" : "bg-pink-500/20 text-pink-300 border-pink-500/40";
+            const sameGenderTargetLabel = isMale ? "کوڕ دگەل کوڕ (2 کەس)" : "کچ دگەل کچ (2 کەس)";
+            const sameGenderIcon = isMale ? "fa-mars" : "fa-venus";
+
+            box.innerHTML = `
+                <div class="w-full space-y-5 msg-anim my-auto py-2">
+                    <div class="bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-slate-950/95 glass-panel border border-slate-800 rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xl">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl flex-shrink-0">
+                                <i class="fa-solid fa-bullhorn"></i>
+                            </div>
+                            <div class="text-right">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="bg-pink-500/20 text-pink-300 border border-pink-500/40 text-[10px] font-black px-2 py-0.5 rounded-md">ڕێکلام</span>
+                                    <h4 class="font-black text-sm sm:text-base text-white">جهێ ڕێکلاما تە ڤێرێ یە!</h4>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-0.5">دشێی ل ڤێرێ ڕێکلامێن خۆ دیار بکەی.</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openAdInfoModal()" class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition flex-shrink-0">زانیاری</button>
+                    </div>
+
+                    <div class="bg-slate-900/80 glass-panel border border-slate-800/80 rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 shadow-lg">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-2xl flex-shrink-0">🐥</div>
+                        <div class="text-right">
+                            <p class="text-[11px] text-slate-400 font-semibold">پەیاما بەخێرهاتنێ:</p>
+                            <p class="text-sm sm:text-base font-extrabold text-white mt-0.5">${escapeHtml(currentUser.title)} جان ژۆرەکی هەڵبژێرە بۆ بەردەوامبوونی</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between px-1">
+                            <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                                <i class="fa-solid fa-door-open text-emerald-400"></i>
+                                <span>ژۆرەکی هەڵبژێرە دا بچییە د ناڤ ئاخفتنی دا:</span>
+                            </h3>
+                            <span class="text-[11px] px-2.5 py-1 rounded-full border font-bold ${genderPillClass}">ناسنامە: ${genderLabel}</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                            <button type="button" onclick="enterRoom('public')" class="room-card-3d text-right p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 hover:border-emerald-500/50 flex flex-col justify-between gap-4 group">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl"><i class="fa-solid fa-earth-americas"></i></div>
+                                    <span id="hubPublicCount" class="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-black">${roomCounts.public}</span>
+                                </div>
+                                <div><h4 class="font-black text-base text-white">ژۆرا گشتی</h4><p class="text-xs text-slate-400 mt-1">هەمی بەشداربوو پێکڤە دئاخڤن ب نادیاری.</p></div>
+                            </button>
+
+                            <button type="button" onclick="enterRoom('private')" class="room-card-3d text-right p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/40 border border-slate-800 hover:border-amber-500/50 flex flex-col justify-between gap-4 group">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl"><i class="fa-solid fa-user-group"></i></div>
+                                    <span id="hubPrivateCount" class="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-black">${roomCounts.private}/2</span>
+                                </div>
+                                <div><h4 class="font-black text-base text-white">چاتا 1 بۆ 1</h4><p class="text-xs text-slate-400 mt-1">دوقۆلی (ب تنێ 2 کەس) ب دوکۆما سکێپ.</p></div>
+                            </button>
+
+                            <button type="button" onclick="enterRoom('sameGender')" class="room-card-3d text-right p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/40 border border-slate-800 hover:border-indigo-500/50 flex flex-col justify-between gap-4 group">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-xl"><i class="fa-solid ${sameGenderIcon}"></i></div>
+                                    <span id="hubSameGenderCount" class="px-2.5 py-1 rounded-xl bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-black">${roomCounts.sameGender}/2</span>
+                                </div>
+                                <div><h4 class="font-black text-base text-white">ژۆرا هەمان ڕەگەز</h4><p class="text-xs text-slate-400 mt-1">${sameGenderTargetLabel}</p></div>
+                            </button>
+                        </div>
+                    </div>
+                    ${renderLionGuardianCardHtml()}
+                </div>
+            `;
+        }
+
+        function appendRoomGuardianNotice(container) {
+            if (!container) return;
+            const noticeEl = document.createElement('div');
+            noticeEl.className = "bg-amber-950/45 border border-amber-500/35 rounded-2xl p-3.5 flex items-start gap-3 msg-anim";
+            noticeEl.innerHTML = `
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg flex-shrink-0">🦁</div>
+                <div class="flex-1 text-right">
+                    <div class="flex items-center gap-2 mb-0.5">
+                        <span class="text-xs font-black text-amber-300">شێرێ پارێزەر</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">پشتگیری</span>
+                    </div>
+                    <p class="text-xs text-slate-200 font-semibold leading-relaxed">${escapeHtml(roomSupportNoticeText)}</p>
+                </div>
+            `;
+            container.appendChild(noticeEl);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function startRoomGuardianSchedule(roomKey) {
+            if (roomGuardianTimer) { clearInterval(roomGuardianTimer); roomGuardianTimer = null; }
+            const container = document.getElementById('messagesContainer');
+            if (container) appendRoomGuardianNotice(container);
+            roomGuardianTimer = setInterval(() => {
+                if (currentRoom !== roomKey || isCurrentUserBanned) return;
+                const liveContainer = document.getElementById('messagesContainer');
+                if (liveContainer) appendRoomGuardianNotice(liveContainer);
+            }, 45 * 60 * 1000);
+        }
+
+        async function loadRecentMessagesFromDb(roomKey, roomId = null) {
+            if (!supabaseClient) return;
+            try {
+                let query = supabaseClient
+                    .from("chat_messages")
+                    .select("*")
+                    .eq("room", roomKey)
+                    .order("created_at", { ascending: true })
+                    .limit(40);
+                if (roomId) query = query.eq("room_id", roomId);
+                const { data, error } = await query;
+                if (!error && Array.isArray(data)) {
+                    data.forEach(row => {
+                        const msg = {
+                            id: row.id,
+                            senderId: row.sender_id,
+                            senderName: row.sender_name,
+                            senderGender: row.sender_gender,
+                            text: row.text,
+                            room: row.room,
+                            roomId: row.room_id,
+                            time: row.time_label || ""
+                        };
+                        appendMessageToContainer(msg, msg.senderId === sessionId);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function enterRoom(roomKey) {
+            enforceBanIfNeeded();
+            if (isCurrentUserBanned || isDeviceBanned(deviceId)) {
+                isCurrentUserBanned = true;
+                setupMainScreenView();
+                return;
+            }
+            currentRoom = roomKey;
+            const box = document.getElementById('chatBox');
+            const roomLabel = document.getElementById('currentRoomName');
+            const form = document.getElementById('messageForm');
+            const mainActionText = document.getElementById('mainActionText');
+            if (mainActionText) mainActionText.textContent = "زڤرین بۆ ژۆران";
+            if (form) form.classList.remove('hidden');
+            broadcastPresence();
+
+            if (roomKey === 'public') {
+                if (roomLabel) roomLabel.textContent = "ژۆرا گشتی";
+                box.innerHTML = `
+                    <div class="bg-slate-900/75 glass-panel border border-slate-800/80 rounded-3xl p-4 sm:p-5 flex-1 flex flex-col justify-between shadow-2xl min-h-[420px]">
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800/80">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <h3 class="font-black text-sm sm:text-base text-white">ژۆرا گشتی</h3>
+                                <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-bold">هەمی بەشداربوو</span>
+                            </div>
+                        </div>
+                        <div id="messagesContainer" class="flex-1 overflow-y-auto space-y-3 max-h-[55vh] px-1">
+                            <div class="text-center text-xs text-slate-400 bg-slate-950/60 border border-slate-800/80 rounded-2xl py-2.5 px-4">
+                                بخێرهاتی ${escapeHtml(currentUser.displayName)} — پەیامێن خۆ ب نادیاری بنێرە.
+                            </div>
+                        </div>
+                    </div>
+                `;
+                startRoomGuardianSchedule('public');
+                loadRecentMessagesFromDb('public', null);
+            } else if (roomKey === 'private') {
+                if (roomLabel) roomLabel.textContent = "چاتا 1 بۆ 1";
+                activePrivateRoomId = null; privateMatchedPartner = null; waitingForPrivatePartner = true;
+                box.innerHTML = `
+                    <div class="bg-slate-900/75 glass-panel border border-slate-800/80 rounded-3xl p-4 sm:p-5 flex-1 flex flex-col justify-between shadow-2xl min-h-[420px]">
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800/80 gap-2 flex-wrap">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                <h3 class="font-black text-sm sm:text-base text-white">چاتا 1 بۆ 1</h3>
+                                <span id="privateRoomStatusBadge" class="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold">دوقۆلی (1/2)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="skipPrivatePartner()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5"><i class="fa-solid fa-forward-step"></i><span>سکێپ</span></button>
+                                <button type="button" onclick="clearLocalChatView()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"><i class="fa-solid fa-broom text-rose-400"></i><span>پاککرن</span></button>
+                            </div>
+                        </div>
+                        <div id="messagesContainer" class="flex-1 overflow-y-auto space-y-3 max-h-[55vh] px-1">
+                            <div id="privateMatchBanner" class="text-center text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-2xl py-3 px-4 font-bold">
+                                چاوەڕێی کەسێ دوویێ (1/2) بۆ دەستپێکرنا چاتا دوقۆلی...
+                            </div>
+                        </div>
+                    </div>
+                `;
+                startRoomGuardianSchedule('private');
+                postPeerMessage({ type: 'private_seeking', user: currentUser });
+                updatePrivateRoomStatusBadge();
+            } else if (roomKey === 'sameGender') {
+                const isMale = currentUser.gender === "male";
+                const genderTitle = isMale ? "کوڕ دگەل کوڕ" : "کچ دگەل کچ";
+                if (roomLabel) roomLabel.textContent = `ژۆرا هەمان ڕەگەز (${genderTitle})`;
+                activeSameGenderRoomId = null; sameGenderMatchedPartner = null; waitingForSameGenderPartner = true;
+                box.innerHTML = `
+                    <div class="bg-slate-900/75 glass-panel border border-slate-800/80 rounded-3xl p-4 sm:p-5 flex-1 flex flex-col justify-between shadow-2xl min-h-[420px]">
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800/80 gap-2 flex-wrap">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse"></span>
+                                <h3 class="font-black text-sm sm:text-base text-white">ژۆرا هەمان ڕەگەز — ${genderTitle}</h3>
+                                <span id="sameGenderRoomStatusBadge" class="text-[11px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full font-bold">هەمان ڕەگەز (1/2)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="skipSameGenderPartner()" class="bg-indigo-500 hover:bg-indigo-400 text-slate-950 text-xs font-black px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5"><i class="fa-solid fa-forward-step"></i><span>سکێپ</span></button>
+                                <button type="button" onclick="clearLocalChatView()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"><i class="fa-solid fa-broom text-rose-400"></i><span>پاککرن</span></button>
+                            </div>
+                        </div>
+                        <div id="messagesContainer" class="flex-1 overflow-y-auto space-y-3 max-h-[55vh] px-1">
+                            <div id="sameGenderMatchBanner" class="text-center text-xs text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl py-3 px-4 font-bold">
+                                چاوەڕێی کەسێ دوویێ (1/2) یێ هەمان ڕەگەز (${genderTitle})...
+                            </div>
+                        </div>
+                    </div>
+                `;
+                startRoomGuardianSchedule('sameGender');
+                postPeerMessage({ type: 'same_gender_seeking', user: currentUser, gender: currentUser.gender });
+                updateSameGenderRoomStatusBadge();
+            }
+            playTone(660, 0.08);
+        }
+
+        function rotateUserIdentityOnRoomAction() {
+            if (!currentUser) return;
+            const prevName = currentUser.displayName;
+            let nextIdentity = generateRandomIdentity(currentUser.gender);
+            let guards = 0;
+            while (nextIdentity.displayName === prevName && guards < 6) {
+                nextIdentity = generateRandomIdentity(currentUser.gender);
+                guards++;
+            }
+            currentUser = {
+                ...nextIdentity,
+                device: deviceType,
+                deviceId
+            };
+            updateHeaderIdentity();
+            broadcastPresence();
+        }
+
+        function skipPrivatePartner() {
+            if (currentRoom !== 'private' || !currentUser) return;
+            postPeerMessage({ type: 'private_leave', roomId: activePrivateRoomId, from: sessionId });
+            activePrivateRoomId = null; privateMatchedPartner = null; waitingForPrivatePartner = true;
+            rotateUserIdentityOnRoomAction();
+            updatePrivateRoomStatusBadge();
+            const container = document.getElementById('messagesContainer');
+            if (container) {
+                container.innerHTML = `<div id="privateMatchBanner" class="text-center text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-2xl py-3 px-4 font-bold">چاوەڕێی کەسێ دوویێ (1/2) بۆ دەستپێکرنا چاتا دوقۆلی...</div>`;
+                appendRoomGuardianNotice(container);
+            }
+            postPeerMessage({ type: 'private_seeking', user: currentUser });
+        }
+
+        function skipSameGenderPartner() {
+            if (currentRoom !== 'sameGender' || !currentUser) return;
+            postPeerMessage({ type: 'same_gender_leave', roomId: activeSameGenderRoomId, from: sessionId });
+            activeSameGenderRoomId = null; sameGenderMatchedPartner = null; waitingForSameGenderPartner = true;
+            rotateUserIdentityOnRoomAction();
+            updateSameGenderRoomStatusBadge();
+            const isMale = currentUser.gender === "male";
+            const genderTitle = isMale ? "کوڕ دگەل کوڕ" : "کچ دگەل کچ";
+            const container = document.getElementById('messagesContainer');
+            if (container) {
+                container.innerHTML = `<div id="sameGenderMatchBanner" class="text-center text-xs text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl py-3 px-4 font-bold">چاوەڕێی کەسێ دوویێ (1/2) یێ هەمان ڕەگەز (${genderTitle})...</div>`;
+                appendRoomGuardianNotice(container);
+            }
+            postPeerMessage({ type: 'same_gender_seeking', user: currentUser, gender: currentUser.gender });
+        }
+
+        function broadcastTypingState() {
+            if (!currentUser || !currentRoom || isCurrentUserBanned) return;
+            if (currentRoom === 'private' && !privateMatchedPartner) return;
+            if (currentRoom === 'sameGender' && !sameGenderMatchedPartner) return;
+            postPeerMessage({
+                type: 'typing',
+                room: currentRoom,
+                roomId: currentRoom === 'private' ? activePrivateRoomId : activeSameGenderRoomId,
+                senderName: currentUser.displayName
+            });
+        }
+
+        let typingClearTimeout = null;
+        function showTypingIndicator(senderName) {
+            const bar = document.getElementById('typingStatusBar');
+            const textEl = document.getElementById('typingStatusText');
+            if (!bar || !textEl) return;
+            textEl.textContent = `${senderName} یێ دنڤیسیت...`;
+            bar.classList.remove('hidden');
+            if (typingClearTimeout) clearTimeout(typingClearTimeout);
+            typingClearTimeout = setTimeout(() => { bar.classList.add('hidden'); }, 1800);
+        }
+
+        async function sendMessage(event) {
+            event.preventDefault();
+            enforceBanIfNeeded();
+            if (!currentUser || !currentRoom || isCurrentUserBanned || isDeviceBanned(deviceId)) return;
+            if (currentRoom === 'private' && !privateMatchedPartner) {
+                showNotice("چاوەڕێی کەسێ دوویێ (1/2) بە دا پەیام بهێنە هنارتن.");
+                return;
+            }
+            if (currentRoom === 'sameGender' && !sameGenderMatchedPartner) {
+                showNotice("چاوەڕێی کەسێ دوویێ (1/2) یێ هەمان ڕەگەز بە دا پەیام بهێنە هنارتن.");
+                return;
+            }
+            const input = document.getElementById('messageInput');
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+
+            const matchedBadWord = detectOffensiveMessage(text);
+            if (matchedBadWord) {
+                input.value = "";
+                await autoBanSenderForViolation(deviceId, sessionId, currentUser.displayName, matchedBadWord, currentRoom);
+                return;
+            }
+
+            const msgId = "msg_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+            const roomId = currentRoom === 'private' ? activePrivateRoomId : (currentRoom === 'sameGender' ? activeSameGenderRoomId : null);
+            const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const messageData = {
+                id: msgId,
+                senderId: sessionId,
+                senderName: currentUser.displayName,
+                senderGender: currentUser.gender,
+                text,
+                room: currentRoom,
+                roomId,
+                time: timeLabel
+            };
+
+            appendMessageToContainer(messageData, true);
+            postPeerMessage({ type: 'chat_message', message: messageData });
+
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.from("chat_messages").insert({
+                        id: msgId,
+                        sender_id: sessionId,
+                        sender_name: currentUser.displayName,
+                        sender_gender: currentUser.gender,
+                        text,
+                        room: currentRoom,
+                        room_id: roomId,
+                        time_label: timeLabel
+                    });
+                } catch (e) {}
+            }
+
+            input.value = "";
+            playTone(720, 0.06);
+        }
+
+        function appendMessageToContainer(msg, isMine) {
+            if (!msg || !msg.id || renderedMessageIds.has(msg.id)) return;
+            const container = document.getElementById('messagesContainer');
+            if (!container) return;
+            renderedMessageIds.add(msg.id);
+
+            const wrapper = document.createElement('div');
+            wrapper.id = msg.id;
+            wrapper.className = `flex flex-col ${isMine ? 'items-end' : 'items-start'} msg-anim`;
+
+            const bubbleClass = isMine
+                ? "bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl rounded-br-sm"
+                : "bg-slate-800/90 text-slate-100 border border-slate-700/70 rounded-2xl rounded-bl-sm";
+
+            const reactionsHtml = availableReactions.map(emoji => `
+                <button type="button" onclick="toggleMessageReaction('${msg.id}', '${emoji}')" data-reaction="${emoji}" class="reaction-btn px-2 py-0.5 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700/70 text-[11px] flex items-center gap-1 transition">
+                    <span>${emoji}</span>
+                    <span class="reaction-count text-slate-300 font-bold">0</span>
+                </button>
+            `).join('');
+
+            wrapper.innerHTML = `
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 mb-1 px-1">
+                    <span class="font-bold text-slate-300">${escapeHtml(msg.senderName)}</span>
+                    <span>•</span>
+                    <span>${escapeHtml(msg.time)}</span>
+                </div>
+                <div class="max-w-[82%] sm:max-w-[70%] px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-md ${bubbleClass}">${escapeHtml(msg.text)}</div>
+                <div class="flex items-center gap-1 mt-1 px-1">${reactionsHtml}</div>
+            `;
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function toggleMessageReaction(msgId, emoji) {
+            applyReactionChange(msgId, emoji);
+            postPeerMessage({ type: 'reaction', msgId, emoji });
+            playTone(640, 0.05);
+        }
+
+        function applyReactionChange(msgId, emoji) {
+            const msgEl = document.getElementById(msgId);
+            if (!msgEl) return;
+            const btn = msgEl.querySelector(`.reaction-btn[data-reaction="${emoji}"]`);
+            if (!btn) return;
+            const countEl = btn.querySelector('.reaction-count');
+            if (countEl) countEl.textContent = String(parseInt(countEl.textContent || '0', 10) + 1);
+            btn.classList.add('border-emerald-500/60', 'bg-emerald-500/15');
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function handleIncomingPeerData(data) {
+            if (!data || !data.type) return;
+            if (data.type === 'presence' && data.peer) {
+                onlinePeers[data.peer.sessionId] = data.peer;
+                recomputeRoomCounts();
+            } else if (data.type === 'device_ban') {
+                const list = getBannedDevices();
+                if (data.deviceId && !list.includes(data.deviceId)) { list.push(data.deviceId); saveBannedDevices(list); }
+                if (data.targetSessionId === sessionId || data.deviceId === deviceId) isCurrentUserBanned = true;
+                enforceBanIfNeeded();
+                renderAdminLists();
+            } else if (data.type === 'device_unban') {
+                saveBannedDevices(getBannedDevices().filter(item => item !== data.deviceId));
+                enforceBanIfNeeded();
+                renderAdminLists();
+            } else if (data.type === 'device_clear_bans') {
+                saveBannedDevices([]);
+                enforceBanIfNeeded();
+                renderAdminLists();
+            } else if (data.type === 'lion_notice_update') {
+                if (typeof data.notice === "string" && data.notice.trim().length > 0) {
+                    saveLionGuardianNotice(data.notice.trim());
+                    refreshLionGuardianCardInDom();
+                    const input = document.getElementById('adminLionNoticeInput');
+                    if (input && document.activeElement !== input) input.value = data.notice.trim();
+                }
+            } else if (data.type === 'typing' && data.senderId !== sessionId) {
+                if (data.room === currentRoom) {
+                    if (currentRoom === 'private' && data.roomId === activePrivateRoomId) showTypingIndicator(data.senderName);
+                    else if (currentRoom === 'sameGender' && data.roomId === activeSameGenderRoomId) showTypingIndicator(data.senderName);
+                    else if (currentRoom === 'public') showTypingIndicator(data.senderName);
+                }
+            } else if (data.type === 'chat_message' && data.message) {
+                const m = data.message;
+                if (m.senderId === sessionId || m.room !== currentRoom) return;
+                const matchedBadWord = detectOffensiveMessage(m.text);
+                if (matchedBadWord) {
+                    autoBanSenderForViolation(m.senderDeviceId || m.senderId, m.senderId, m.senderName, matchedBadWord, m.room);
+                    return;
+                }
+                if ((currentRoom === 'private' && m.roomId === activePrivateRoomId) ||
+                    (currentRoom === 'sameGender' && m.roomId === activeSameGenderRoomId) ||
+                    currentRoom === 'public') {
+                    appendMessageToContainer(m, false);
+                    playTone(580, 0.07);
+                }
+            } else if (data.type === 'reaction') {
+                applyReactionChange(data.msgId, data.emoji);
+            } else if (data.type === 'private_seeking' && data.senderId !== sessionId) {
+                if (currentRoom === 'private' && waitingForPrivatePartner && !privateMatchedPartner && currentUser) {
+                    const roomId = `priv_${[sessionId, data.senderId].sort().join('_')}`;
+                    activePrivateRoomId = roomId; privateMatchedPartner = data.user; waitingForPrivatePartner = false;
+                    updatePrivateRoomStatusBadge();
+                    const banner = document.getElementById('privateMatchBanner');
+                    if (banner) {
+                        banner.className = "text-center text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl py-3 px-4 font-bold";
+                        banner.textContent = `هاتە گرێدان (2/2) دگەل ${data.user.displayName} — دەست ب ئاخفتنێ بکە!`;
+                    }
+                    postPeerMessage({ type: 'private_matched', targetId: data.senderId, roomId, user: currentUser });
+                    loadRecentMessagesFromDb('private', roomId);
+                }
+            } else if (data.type === 'private_matched' && data.targetId === sessionId) {
+                if (currentRoom === 'private' && !privateMatchedPartner) {
+                    activePrivateRoomId = data.roomId; privateMatchedPartner = data.user; waitingForPrivatePartner = false;
+                    updatePrivateRoomStatusBadge();
+                    const banner = document.getElementById('privateMatchBanner');
+                    if (banner) {
+                        banner.className = "text-center text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl py-3 px-4 font-bold";
+                        banner.textContent = `هاتە گرێدان (2/2) دگەل ${data.user.displayName} — دەست ب ئاخفتنێ بکە!`;
+                    }
+                    loadRecentMessagesFromDb('private', data.roomId);
+                }
+            } else if (data.type === 'private_leave' && data.from !== sessionId) {
+                if (currentRoom === 'private' && activePrivateRoomId === data.roomId) {
+                    activePrivateRoomId = null; privateMatchedPartner = null; waitingForPrivatePartner = true;
+                    updatePrivateRoomStatusBadge();
+                }
+            } else if (data.type === 'same_gender_seeking' && data.senderId !== sessionId) {
+                if (currentRoom === 'sameGender' && waitingForSameGenderPartner && !sameGenderMatchedPartner && currentUser && data.gender === currentUser.gender) {
+                    const roomId = `same_${currentUser.gender}_${[sessionId, data.senderId].sort().join('_')}`;
+                    activeSameGenderRoomId = roomId; sameGenderMatchedPartner = data.user; waitingForSameGenderPartner = false;
+                    updateSameGenderRoomStatusBadge();
+                    const banner = document.getElementById('sameGenderMatchBanner');
+                    if (banner) {
+                        banner.className = "text-center text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl py-3 px-4 font-bold";
+                        banner.textContent = `هاتە گرێدان (2/2) دگەل ${data.user.displayName} — دەست ب ئاخفتنێ بکە!`;
+                    }
+                    postPeerMessage({ type: 'same_gender_matched', targetId: data.senderId, roomId, user: currentUser });
+                    loadRecentMessagesFromDb('sameGender', roomId);
+                }
+            } else if (data.type === 'same_gender_matched' && data.targetId === sessionId) {
+                if (currentRoom === 'sameGender' && !sameGenderMatchedPartner) {
+                    activeSameGenderRoomId = data.roomId; sameGenderMatchedPartner = data.user; waitingForSameGenderPartner = false;
+                    updateSameGenderRoomStatusBadge();
+                    const banner = document.getElementById('sameGenderMatchBanner');
+                    if (banner) {
+                        banner.className = "text-center text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl py-3 px-4 font-bold";
+                        banner.textContent = `هاتە گرێدان (2/2) دگەل ${data.user.displayName} — دەست ب ئاخفتنێ بکە!`;
+                    }
+                    loadRecentMessagesFromDb('sameGender', data.roomId);
+                }
+            } else if (data.type === 'same_gender_leave' && data.from !== sessionId) {
+                if (currentRoom === 'sameGender' && activeSameGenderRoomId === data.roomId) {
+                    activeSameGenderRoomId = null; sameGenderMatchedPartner = null; waitingForSameGenderPartner = true;
+                    updateSameGenderRoomStatusBadge();
+                }
+            }
+        }
+
+        if (chatChannel) {
+            chatChannel.onmessage = (event) => handleIncomingPeerData(event.data);
+        }
+
+        if (supabaseRealtimeChannel) {
+            supabaseRealtimeChannel
+                .on("broadcast", { event: "peer_event" }, (msg) => {
+                    if (msg && msg.payload) handleIncomingPeerData(msg.payload);
+                })
+                .subscribe((status) => {
+                    if (status === "SUBSCRIBED" && currentUser) broadcastPresence();
+                });
+        }
+
+        if (supabaseDbChannel) {
+            supabaseDbChannel
+                .on("postgres_changes", { event: "*", schema: "public", table: "banned_devices" }, () => {
+                    syncBannedDevicesFromDb();
+                })
+                .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, (payload) => {
+                    if (payload && payload.new && payload.new.key === "lion_guardian_notice") {
+                        saveLionGuardianNotice(String(payload.new.value || defaultLionGuardianNotice));
+                        refreshLionGuardianCardInDom();
+                    }
+                })
+                .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (payload) => {
+                    const row = payload && payload.new;
+                    if (!row || row.sender_id === sessionId || row.room !== currentRoom) return;
+                    if ((currentRoom === 'private' && row.room_id === activePrivateRoomId) ||
+                        (currentRoom === 'sameGender' && row.room_id === activeSameGenderRoomId) ||
+                        currentRoom === 'public') {
+                        appendMessageToContainer({
+                            id: row.id,
+                            senderId: row.sender_id,
+                            senderName: row.sender_name,
+                            senderGender: row.sender_gender,
+                            text: row.text,
+                            room: row.room,
+                            roomId: row.room_id,
+                            time: row.time_label || ""
+                        }, false);
+                    }
+                })
+                .subscribe();
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const mascotIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#050811"/><path d="M128 84h256a44 44 0 0 1 44 44v196a44 44 0 0 1-44 44H244l-74 62v-62h-42a44 44 0 0 1-44-44V128a44 44 0 0 1 44-44z" fill="#10b981"/><rect x="176" y="114" width="46" height="32" rx="8" fill="#f97316"/><rect x="290" y="114" width="46" height="32" rx="8" fill="#f97316"/><rect x="168" y="142" width="176" height="142" rx="28" fill="#fbbf24"/><rect x="150" y="174" width="212" height="54" rx="26" fill="#0b1120"/><rect x="186" y="189" width="34" height="24" rx="5" fill="#ffffff"/><rect x="292" y="189" width="34" height="24" rx="5" fill="#ffffff"/><rect x="214" y="236" width="84" height="42" rx="12" fill="#f97316"/><rect x="239" y="247" width="34" height="20" rx="6" fill="#0b1120"/><text x="256" y="476" text-anchor="middle" font-family="Vazirmatn, sans-serif" font-size="48" font-weight="900" fill="#fbbf24">چاتا ڤەشارتی</text></svg>`;
+            const iconDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(mascotIconSvg);
+
+            const ensureLink = (rel, extra = {}) => {
+                let link = document.querySelector(`link[rel="${rel}"]`);
+                if (!link) {
+                    link = document.createElement("link");
+                    link.rel = rel;
+                    document.head.appendChild(link);
+                }
+                Object.entries(extra).forEach(([k, v]) => link.setAttribute(k, v));
+            };
+
+            ensureLink("icon", { type: "image/svg+xml", href: iconDataUrl });
+            ensureLink("apple-touch-icon", { href: iconDataUrl });
+
+            const manifestData = {
+                name: "چاتا ڤەشارتی",
+                short_name: "چاتا ڤەشارتی",
+                start_url: "./",
+                display: "standalone",
+                background_color: "#020617",
+                theme_color: "#020617",
+                icons: [
+                    { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                ]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+            ensureLink("manifest", { href: URL.createObjectURL(manifestBlob) });
+
+            init3DWildlifeScene();
+            await syncBannedDevicesFromDb();
+            await syncLionNoticeFromDb();
+            enforceBanIfNeeded();
+            setInterval(() => {
+                enforceBanIfNeeded();
+                if (currentUser) broadcastPresence();
+                recomputeRoomCounts();
+            }, 2500);
+        });
+    </script>
+</body>
+</html>
